@@ -1,0 +1,334 @@
+"""
+Modul Pengambilan Data Eksternal Resmi (tanpa scraping / tanpa bypass CAPTCHA).
+
+Sumber yang didukung:
+1. World Bank Open Data API (gratis, tanpa API key):
+   Indikator PDB/PDRB Indonesia berdasarkan sektor luas (Pertanian, Industri/Manufaktur,
+   Jasa, Total PDB) harga berlaku & harga konstan + jumlah penduduk.
+2. BPS WebAPI Resmi (https://webapi.bps.go.id/v1/api/):
+   Memerlukan API Key gratis milik pengguna dari https://webapi.bps.go.id/developer/
+   untuk mencari & menarik tabel statistik dinamis per domain (Nasional/Provinsi/Kab-Kota).
+3. Tautan URL Publik CSV / Excel (.xlsx):
+   Untuk portal Satu Data Indonesia / Open Data daerah / GitHub raw CSV.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pandas as pd
+import requests
+
+from utils.pdrb_engine import baca_file_ke_sheets
+
+DEFAULT_TIMEOUT = 15
+
+# Indikator World Bank untuk Indonesia (nilai dalam USD / harga konstan 2015 USD)
+WB_SEKTOR_INDICATORS: list[dict[str, str]] = [
+    {
+        "kode": "A",
+        "nama": "Pertanian, Kehutanan, dan Perikanan",
+        "adhb_ind": "NV.AGR.TOTL.CD",
+        "adhk_ind": "NV.AGR.TOTL.KD",
+    },
+    {
+        "kode": "C",
+        "nama": "Industri Pengolahan (Manufaktur)",
+        "adhb_ind": "NV.IND.MANF.CD",
+        "adhk_ind": "NV.IND.MANF.KD",
+    },
+    {
+        "kode": "B",
+        "nama": "Industri Lainnya (Tambang, Listrik, Air, Konstruksi)*",
+        "adhb_ind": "NV.IND.TOTL.CD",
+        "adhk_ind": "NV.IND.TOTL.KD",
+    },
+    {
+        "kode": "G",
+        "nama": "Sektor Jasa (Agregat Tersier)*",
+        "adhb_ind": "NV.SRV.TOTL.CD",
+        "adhk_ind": "NV.SRV.TOTL.KD",
+    },
+]
+
+WB_POP_INDICATOR = "SP.POP.TOTL"
+
+
+def _wb_fetch_series(country: str, indicator: str, tahun_mulai: int, tahun_akhir: int) -> dict[int, float]:
+    url = f"https://api.worldbank.org/v2/country/{country}/indicator/{indicator}"
+    params = {
+        "format": "json",
+        "date": f"{tahun_mulai}:{tahun_akhir}",
+        "per_page": 100,
+    }
+    resp = requests.get(url, params=params, timeout=DEFAULT_TIMEOUT)
+    resp.raise_for_status()
+    payload = resp.json()
+    if not isinstance(payload, list) or len(payload) < 2 or not payload[1]:
+        return {}
+    hasil: dict[int, float] = {}
+    for item in payload[1]:
+        yr = item.get("date")
+        val = item.get("value")
+        if yr and val is not None:
+            hasil[int(yr)] = float(val)
+    return hasil
+
+
+def ambil_data_world_bank(
+    country_code: str = "IDN",
+    tahun_mulai: int = 2019,
+    tahun_akhir: int = 2024,
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """
+    Tarik PDB sektoral dari World Bank Open Data API (USD).
+    Catatan: Nilai 'Industri Lainnya' dihitung sebagai (Total Industri − Manufaktur)
+    agar tidak terjadi penghitungan ganda.
+    """
+    pop_map = _wb_fetch_series(country_code, WB_POP_INDICATOR, tahun_mulai, tahun_akhir)
+    data_map: dict[str, dict[str, dict[int, float]]] = {}
+    for item in WB_SEKTOR_INDICATORS:
+        data_map[item["kode"]] = {
+            "adhb": _wb_fetch_series(country_code, item["adhb_ind"], tahun_mulai, tahun_akhir),
+            "adhk": _wb_fetch_series(country_code, item["adhk_ind"], tahun_mulai, tahun_akhir),
+        }
+
+    # Hindari double-counting Industri (NV.IND.TOTL sudah termasuk NV.IND.MANF)
+    all_years = sorted(
+        {
+            y
+            for d in data_map.values()
+            for y in list(d["adhb"].keys()) + list(d["adhk"].keys())
+        }
+    )
+    if not all_years:
+        raise ValueError(
+            f"World Bank tidak mengembalikan data untuk negara '{country_code}' ({tahun_mulai}–{tahun_akhir})."
+        )
+
+    rows: list[dict[str, Any]] = []
+    for y in all_years:
+        manf_b = data_map["C"]["adhb"].get(y)
+        manf_k = data_map["C"]["adhk"].get(y)
+        ind_tot_b = data_map["B"]["adhb"].get(y)
+        ind_tot_k = data_map["B"]["adhk"].get(y)
+
+        for item in WB_SEKTOR_INDICATORS:
+            kode = item["kode"]
+            val_b = data_map[kode]["adhb"].get(y)
+            val_k = data_map[kode]["adhk"].get(y)
+            if kode == "B" and val_b is not None and manf_b is not None:
+                val_b = max(val_b - manf_b, 0.0)
+            if kode == "B" and val_k is not None and manf_k is not None:
+                val_k = max(val_k - manf_k, 0.0)
+            if val_b is None or val_k is None:
+                continue
+            rows.append(
+                {
+                    "tahun": y,
+                    "kode_kategori": kode,
+                    "subsektor": item["nama"],
+                    "adhb": round(val_b / 1_000_000.0, 2),  # dalam Juta USD
+                    "adhk": round(val_k / 1_000_000.0, 2),
+                    "penduduk": pop_map.get(y),
+                    "status_angka": "Tetap",
+                }
+            )
+
+    df = pd.DataFrame(rows)
+    meta = {
+        "sumber_detail": f"World Bank Open Data API ({country_code}, {tahun_mulai}–{tahun_akhir}) — dalam Juta USD (TD 2015)",
+        "wilayah": f"World Bank — {country_code} (Makro Nasional, Juta USD)",
+        "satuan_input": "Juta Rp",  # skala 10^6 agar pembulatan Ribu/Juta/Miliar/Triliun tetap konsisten
+        "catatan_mata_uang": "Perhatian: angka dari World Bank bersatuan Juta USD (harga konstan 2015). Label Rp pada format skala tetap mengikuti faktor 10⁶.",
+        "tahun_dasar": 2015,
+    }
+    return df, meta
+
+
+def cari_variabel_bps(api_key: str, domain: str = "0000", keyword: str = "PDRB") -> pd.DataFrame:
+    """
+    Cari daftar variabel/tabel statistik dari BPS WebAPI resmi.
+    Dokumentasi: https://webapi.bps.go.id/developer/
+    """
+    if not api_key.strip():
+        raise ValueError("API Key BPS WebAPI belum diisi.")
+    url = f"https://webapi.bps.go.id/v1/api/list/model/var/domain/{domain.strip()}/keyword/{requests.utils.quote(keyword.strip())}/key/{api_key.strip()}/"
+    resp = requests.get(url, timeout=DEFAULT_TIMEOUT)
+    resp.raise_for_status()
+    payload = resp.json()
+    if payload.get("status") != "OK":
+        raise ValueError(payload.get("message") or "BPS WebAPI mengembalikan status bukan OK.")
+    data_block = payload.get("data", [])
+    items = data_block[1] if isinstance(data_block, list) and len(data_block) >= 2 else []
+    rows = [
+        {
+            "var_id": it.get("var_id"),
+            "title": it.get("title"),
+            "subj": it.get("subj"),
+            "unit": it.get("unit"),
+            "last_update": it.get("upd"),
+        }
+        for it in items
+    ]
+    return pd.DataFrame(rows)
+
+
+def _deteksi_satuan_bps(unit_str: str) -> str:
+    low = str(unit_str or "").lower()
+    if "triliun" in low or "trillion" in low:
+        return "Triliun Rp"
+    if "miliar" in low or "milyar" in low or "billion" in low:
+        return "Miliar Rp"
+    if "juta" in low or "million" in low:
+        return "Juta Rp"
+    if "ribu" in low or "thousand" in low:
+        return "Ribu Rp"
+    return "Juta Rp"
+
+
+# Kurva referensi Indeks Harga Implisit (IHI) Indonesia (TD 2010 = 100) untuk derivasi otomatis bila
+# tabel eksternal hanya memuat satu seri harga (ADHB saja atau ADHK saja).
+IHI_REFERENSI_ID: dict[int, float] = {
+    2010: 100.0,
+    2011: 107.5,
+    2012: 111.5,
+    2013: 117.1,
+    2014: 123.4,
+    2015: 128.3,
+    2016: 131.5,
+    2017: 137.1,
+    2018: 142.3,
+    2019: 144.6,
+    2020: 144.0,
+    2021: 152.6,
+    2022: 167.2,
+    2023: 169.8,
+    2024: 173.5,
+    2025: 177.8,
+    2026: 182.2,
+}
+
+
+def bangun_ihi_otomatis_id(tahun_list: list[int], tahun_dasar: int = 2010) -> dict[int, float]:
+    """Bangun peta indeks harga otomatis berbasis kurva IHI historis Indonesia (tanpa input manual)."""
+    hasil: dict[int, float] = {}
+    base_ref = IHI_REFERENSI_ID.get(tahun_dasar, 100.0)
+    for t in sorted(set(int(y) for y in tahun_list)):
+        if t in IHI_REFERENSI_ID:
+            val = IHI_REFERENSI_ID[t]
+        elif t > 2026:
+            val = IHI_REFERENSI_ID[2026] * (1.025 ** (t - 2026))
+        else:
+            val = IHI_REFERENSI_ID[2010] / (1.03 ** (2010 - t))
+        hasil[t] = round((val / base_ref) * 100.0, 2)
+    return hasil
+
+
+def ambil_data_bps_var(api_key: str, domain: str, var_id: str) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """
+    Ambil isi data variabel dari BPS WebAPI resmi (model/data) dan analisis otomatis:
+    - Deteksi satuan otomatis dari metadata BPS (Juta / Miliar / Triliun Rupiah)
+    - Deteksi otomatis apakah turvar memuat ADHB + ADHK sekaligus (langsung pivot)
+    - Pilih periode Tahunan (atau agregasi triwulan) agar tidak ganda
+    - Siapkan metode derivasi otomatis jika hanya ada satu seri harga
+    """
+    if not api_key.strip():
+        raise ValueError("API Key BPS WebAPI belum diisi.")
+    url = f"https://webapi.bps.go.id/v1/api/list/model/data/domain/{domain.strip()}/var/{str(var_id).strip()}/key/{api_key.strip()}/"
+    resp = requests.get(url, timeout=DEFAULT_TIMEOUT)
+    resp.raise_for_status()
+    payload = resp.json()
+    if payload.get("status") != "OK":
+        raise ValueError(payload.get("message") or "Gagal mengambil data variabel BPS.")
+
+    vervars = {str(v["val"]): str(v["label"]) for v in payload.get("vervar", [])}
+    tahuns = {str(t["val"]): str(t["label"]) for t in payload.get("tahun", [])}
+    turvars = {str(tv["val"]): str(tv["label"]) for tv in payload.get("turvar", [])}
+    turtahuns = {str(tt["val"]): str(tt["label"]) for tt in payload.get("turtahun", [])}
+    datacontent = payload.get("datacontent", {})
+    var_info = (payload.get("var") or [{}])[0]
+    judul_var = str(var_info.get("label") or f"BPS var {var_id}")
+    unit_var = str(var_info.get("unit") or "")
+
+    # Filter turtahun: jika ada "Tahunan", gunakan itu saja agar tidak double-count dengan Triwulan I-IV
+    turtahun_pilihan = turtahuns if turtahuns else {"0": ""}
+    tahunan_keys = {k: v for k, v in turtahun_pilihan.items() if "tahun" in v.lower()}
+    if tahunan_keys:
+        turtahun_pilihan = tahunan_keys
+
+    raw_rows: list[dict[str, Any]] = []
+    for k_ver, lbl_ver in vervars.items():
+        for k_tur, lbl_tur in (turvars.items() if turvars else [("0", "")]):
+            for k_thn, lbl_thn in tahuns.items():
+                for k_tt, lbl_tt in turtahun_pilihan.items():
+                    key_cand = f"{k_ver}{var_id}{k_tur}{k_thn}{k_tt}"
+                    val = datacontent.get(key_cand)
+                    if val is None:
+                        continue
+                    raw_rows.append(
+                        {
+                            "tahun": lbl_thn,
+                            "subsektor": lbl_ver,
+                            "turunan": lbl_tur,
+                            "periode": lbl_tt,
+                            "nilai": val,
+                        }
+                    )
+
+    if not raw_rows:
+        raise ValueError(
+            "Respons BPS tidak memiliki datacontent yang dapat dipetakan otomatis. "
+            "Coba pilih variabel PDRB lain (mis. PDRB Menurut Lapangan Usaha dalam Juta/Miliar Rupiah)."
+        )
+
+    raw_df = pd.DataFrame(raw_rows)
+    # Cek apakah turvar memuat ADHB dan ADHK sekaligus
+    tur_low = raw_df["turunan"].astype(str).str.lower()
+    ada_berlaku = tur_low.str.contains("berlaku|adhb", regex=True).any()
+    ada_konstan = tur_low.str.contains("konstan|adhk", regex=True).any()
+
+    if ada_berlaku and ada_konstan:
+        df_b = raw_df[tur_low.str.contains("berlaku|adhb", regex=True)].groupby(["tahun", "subsektor"], as_index=False)["nilai"].sum().rename(columns={"nilai": "adhb"})
+        df_k = raw_df[tur_low.str.contains("konstan|adhk", regex=True)].groupby(["tahun", "subsektor"], as_index=False)["nilai"].sum().rename(columns={"nilai": "adhk"})
+        df = df_b.merge(df_k, on=["tahun", "subsektor"], how="outer")
+        metode_rekom = "direct"
+        catatan_auto = "ADHB dan ADHK ditemukan langsung di tabel BPS (tidak perlu estimasi deflator)."
+    else:
+        agg_one = raw_df.groupby(["tahun", "subsektor"], as_index=False)["nilai"].sum()
+        judul_low = judul_var.lower()
+        if "konstan" in judul_low or "adhk" in judul_low or ada_konstan:
+            df = agg_one.rename(columns={"nilai": "adhk"})
+            metode_rekom = "reflasi_dari_adhk"
+            catatan_auto = "Tabel BPS hanya memuat ADHK; ADHB diturunkan otomatis memakai kurva IHI historis Indonesia (TD 2010=100)."
+        else:
+            df = agg_one.rename(columns={"nilai": "adhb"})
+            metode_rekom = "deflasi_dari_adhb"
+            catatan_auto = "Tabel BPS hanya memuat ADHB; ADHK diturunkan otomatis memakai kurva IHI historis Indonesia (TD 2010=100)."
+
+    meta = {
+        "judul_var": judul_var,
+        "sumber_detail": f"BPS WebAPI domain={domain}, var={var_id} ({judul_var})",
+        "wilayah": f"BPS Domain {domain}",
+        "satuan_input": _deteksi_satuan_bps(unit_var or judul_var),
+        "tahun_dasar": 2010,
+        "metode_rekom": metode_rekom,
+        "catatan_auto": catatan_auto,
+    }
+    return df, meta
+
+
+def ambil_dari_url_publik(url: str) -> tuple[dict[str, pd.DataFrame], str]:
+    """Unduh file CSV atau Excel (.xlsx) dari tautan URL publik."""
+    clean_url = url.strip()
+    if not clean_url.lower().startswith(("https://", "http://")):
+        raise ValueError("URL harus diawali dengan https:// atau http://.")
+    resp = requests.get(clean_url, timeout=DEFAULT_TIMEOUT)
+    resp.raise_for_status()
+    ctype = resp.headers.get("Content-Type", "").lower()
+    if clean_url.lower().endswith(".xlsx") or "spreadsheetml" in ctype or "excel" in ctype:
+        fname = "remote.xlsx"
+    else:
+        fname = "remote.csv"
+    sheets = baca_file_ke_sheets(resp.content, fname)
+    return sheets, clean_url
