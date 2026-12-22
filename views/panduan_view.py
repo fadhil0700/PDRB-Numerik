@@ -3,6 +3,7 @@ Tampilan Halaman Pusat Panduan & Literasi PDRB.
 
 File ini mengatur:
 - Kamus istilah ekonomi PDRB (9 istilah utama, bisa dicari & difilter).
+- Rumus matematika PDRB & derivasi BPS (8 kartu notasi LaTeX lengkap beserta keterangan simbol).
 - Panduan cara baca & diagnosis cepat (studi kasus mini 30 detik, matriks 4 kondisi ekonomi, cheat sheet ADHB vs ADHK).
 - Metodologi penghitungan BPS (6 metode ADHB/ADHK, tahun dasar 2010, status angka * / **) serta alur penggunaan aplikasi.
 """
@@ -185,6 +186,108 @@ METODE_BPS_ROWS: list[dict[str, str]] = [
     },
 ]
 
+RUMUS_MATEMATIKA_ITEMS: list[dict[str, object]] = [
+    {
+        "judul": "1. Agregasi Berjenjang (Subsektor → Sektor → Total PDRB)",
+        "badge": "Agregasi",
+        "badge_color": "primary",
+        "formulas": [
+            r"\text{PDRB}_{i,t} = \sum_{j=1}^{m_i} \text{NTB}_{i,j,t}, \qquad \text{PDRB}_{\text{Total},t} = \sum_{i=1}^{17} \text{PDRB}_{i,t}",
+        ],
+        "keterangan": (
+            r"$\text{NTB}_{i,j,t}$ = Nilai Tambah Bruto subsektor ke-$j$ pada sektor ke-$i$ tahun $t$; "
+            r"$m_i$ = jumlah subsektor dalam sektor ke-$i$; "
+            r"$\text{PDRB}_{\text{Total},t}$ = penjumlahan seluruh 17 sektor lapangan usaha KBLI 2009 pada tahun $t$."
+        ),
+    },
+    {
+        "judul": "2. Pangsa / Distribusi Sektor (%)",
+        "badge": "Struktur",
+        "badge_color": "violet",
+        "formulas": [
+            r"\text{Pangsa}_{i,t} = \frac{\text{ADHB}_{i,t}}{\text{PDRB ADHB}_t} \times 100\%",
+        ],
+        "keterangan": (
+            r"$\text{ADHB}_{i,t}$ = PDRB Atas Dasar Harga Berlaku sektor ke-$i$ tahun $t$; "
+            r"$\text{PDRB ADHB}_t$ = total PDRB ADHB seluruh sektor pada tahun $t$ (jumlah pangsa seluruh 17 sektor = 100%)."
+        ),
+    },
+    {
+        "judul": "3. Laju Pertumbuhan Riil YoY ADHK (%)",
+        "badge": "Pertumbuhan",
+        "badge_color": "green",
+        "formulas": [
+            r"g_{i,t} = \frac{\text{ADHK}_{i,t} - \text{ADHK}_{i,t-1}}{\text{ADHK}_{i,t-1}} \times 100\%",
+        ],
+        "keterangan": (
+            r"$g_{i,t}$ = laju pertumbuhan ekonomi riil (Year-on-Year) sektor ke-$i$ pada tahun $t$; "
+            r"$\text{ADHK}_{i,t}$ dan $\text{ADHK}_{i,t-1}$ = nilai PDRB Atas Dasar Harga Konstan (tahun dasar 2010) pada tahun $t$ dan tahun sebelumnya ($t-1$)."
+        ),
+    },
+    {
+        "judul": "4. Indeks Harga Implisit (IHI) & Inflasi Implisit (%)",
+        "badge": "Harga",
+        "badge_color": "orange",
+        "formulas": [
+            r"\text{IHI}_{i,t} = \frac{\text{ADHB}_{i,t}}{\text{ADHK}_{i,t}} \times 100, \qquad \pi_{i,t} = \frac{\text{IHI}_{i,t} - \text{IHI}_{i,t-1}}{\text{IHI}_{i,t-1}} \times 100\%",
+        ],
+        "keterangan": (
+            r"$\text{IHI}_{i,t}$ = rasio tingkat harga rata-rata sektor ke-$i$ pada tahun $t$ terhadap tahun dasar (2010 = 100); "
+            r"$\pi_{i,t}$ = inflasi implisit tahunan sektor ke-$i$ yang mengukur perubahan harga produsen/output."
+        ),
+    },
+    {
+        "judul": "5. Sumber Pertumbuhan (Source of Growth / SoG, pp)",
+        "badge": "Kontribusi",
+        "badge_color": "blue",
+        "formulas": [
+            r"\text{SoG}_{i,t} = \frac{\text{ADHK}_{i,t} - \text{ADHK}_{i,t-1}}{\text{PDRB ADHK}_{t-1}} \times 100",
+        ],
+        "keterangan": (
+            r"$\text{SoG}_{i,t}$ = sumbangan sektor ke-$i$ terhadap pertumbuhan total wilayah dalam poin persentase (pp); "
+            r"penjumlahan SoG seluruh 17 sektor sama dengan laju pertumbuhan YoY total PDRB ADHK wilayah."
+        ),
+    },
+    {
+        "judul": "6. Laju Pertumbuhan Majemuk Tahunan (CAGR, %)",
+        "badge": "Tren",
+        "badge_color": "green",
+        "formulas": [
+            r"\text{CAGR} = \left[ \left( \frac{\text{ADHK}_{t_n}}{\text{ADHK}_{t_0}} \right)^{\frac{1}{n}} - 1 \right] \times 100\%",
+        ],
+        "keterangan": (
+            r"$\text{ADHK}_{t_0}$ = nilai ADHK tahun awal; $\text{ADHK}_{t_n}$ = nilai ADHK tahun akhir; "
+            r"$n = t_n - t_0$ adalah jumlah selang tahun. Mengukur rata-rata pertumbuhan tahunan yang diratakan sepanjang periode."
+        ),
+    },
+    {
+        "judul": "7. Revaluasi & Ekstrapolasi (Derivasi Produksi BPS)",
+        "badge": "Derivasi BPS",
+        "badge_color": "primary",
+        "formulas": [
+            r"\text{ADHB}_t = Q_t \cdot P_t \cdot r_{\text{NTB}}, \qquad \text{ADHK}_t = Q_t \cdot P_0 \cdot r_{\text{NTB}}",
+            r"\text{ADHK}_t = \text{ADHK}_0 \times \frac{I_{Q,t}}{100}",
+        ],
+        "keterangan": (
+            r"$Q_t$ = kuantitas produksi tahun $t$; $P_t$ = harga tahun berjalan; $P_0$ = harga tahun dasar 2010; "
+            r"$r_{\text{NTB}}$ = rasio Nilai Tambah Bruto terhadap output; $\text{ADHK}_0$ = nilai ADHK periode dasar; $I_{Q,t}$ = indeks volume/produksi tahun $t$ (ekstrapolasi)."
+        ),
+    },
+    {
+        "judul": "8. Deflasi, Reflasi, Output − KA & Pendekatan Biaya",
+        "badge": "Derivasi BPS",
+        "badge_color": "orange",
+        "formulas": [
+            r"\text{ADHK}_t = \frac{\text{ADHB}_t}{\text{IHI}_t / 100}, \qquad \text{NTB}_t = \text{Output}_t - \text{KA}_t",
+            r"\text{NTB}_t = \text{BP} + \text{SU} + \text{Penyusutan} + \text{Pajak Neto}",
+        ],
+        "keterangan": (
+            r"Deflasi menurunkan ADHB ke ADHK memakai $\text{IHI}_t$ (kebalikannya Reflasi: $\text{ADHB}_t = \text{ADHK}_t \times \text{IHI}_t / 100$); "
+            r"$\text{KA}_t$ = Konsumsi Antara; $\text{BP}$ = Balas Jasa Pekerja (upah/gaji); $\text{SU}$ = Surplus Usaha; Pajak Neto = pajak atas produksi dikurangi subsidi."
+        ),
+    },
+]
+
 
 def _render_kamus_section() -> None:
     """Merender bagian Kamus istilah PDRB yang dapat dicari dan difilter."""
@@ -237,6 +340,24 @@ def _render_kamus_section() -> None:
                 )
                 st.space("stretch")
                 st.caption(f"Contoh: {item['contoh']}")
+
+
+def _render_tab_rumus_matematika() -> None:
+    """Merender tab Rumus matematika dengan notasi LaTeX untuk seluruh indikator PDRB & derivasi BPS."""
+    st.subheader("Rumus matematika PDRB & metodologi BPS", anchor=False)
+    st.caption(
+        "Notasi matematis baku yang digunakan dalam perhitungan aplikasi ini dan publikasi resmi BPS, lengkap dengan keterangan setiap simbol."
+    )
+
+    with st.grid(2, gap="small"):
+        for item in RUMUS_MATEMATIKA_ITEMS:
+            with st.container(border=True, height="stretch"):
+                st.markdown(f"**{item['judul']}**")
+                st.markdown(f":{item['badge_color']}-badge[{item['badge']}]")
+                for formula in item["formulas"]:
+                    st.latex(formula)
+                st.space("stretch")
+                st.caption(f"Keterangan: {item['keterangan']}")
 
 
 def _render_cara_baca_section() -> None:
@@ -416,7 +537,7 @@ def render_panduan(ctx: AppContext) -> None:
 
     tab_panduan = st.segmented_control(
         "Bagian panduan PDRB",
-        options=["Kamus istilah", "Cara baca & diagnosis", "Metodologi BPS & alur app"],
+        options=["Kamus istilah", "Rumus matematika", "Cara baca & diagnosis", "Metodologi BPS & alur app"],
         default="Kamus istilah",
         required=True,
         label_visibility="collapsed",
@@ -427,6 +548,8 @@ def render_panduan(ctx: AppContext) -> None:
 
     if tab_panduan == "Kamus istilah":
         _render_kamus_section()
+    elif tab_panduan == "Rumus matematika":
+        _render_tab_rumus_matematika()
     elif tab_panduan == "Cara baca & diagnosis":
         _render_cara_baca_section()
     else:

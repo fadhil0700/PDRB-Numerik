@@ -14,36 +14,114 @@ import streamlit as st
 
 from utils.pdrb_engine import SATUAN_SINGKAT, faktor_konversi
 
-_FROSTED_TOOLTIP_STYLE: dict[str, Any] = {
-    "backgroundColor": "rgba(10, 18, 30, 0.88)",
-    "borderColor": "rgba(255, 255, 255, 0.20)",
-    "borderWidth": 1,
-    "textStyle": {"color": "#f1f5f9", "fontSize": 12},
-    "extraCssText": "backdrop-filter: blur(12px); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);",
-}
-
-_SUBTLE_SPLIT_LINE: dict[str, Any] = {
-    "show": True,
-    "lineStyle": {"type": "dashed", "opacity": 0.22},
-}
-
 _CLEAN_AXIS_CHROME: dict[str, Any] = {
     "axisLine": {"show": False},
     "axisTick": {"show": False},
 }
 
-_LEGEND_TOP: dict[str, Any] = {
-    "top": 2,
-    "itemGap": 18,
-    "itemWidth": 12,
-    "itemHeight": 10,
-    "icon": "roundRect",
-}
+
+def _chart_colors() -> dict[str, str]:
+    """Kembalikan palet warna teks, garis bantu, dan tooltip yang tajam sesuai tema aktif."""
+    is_light = False
+    try:
+        theme = getattr(st.context, "theme", None)
+        is_light = getattr(theme, "type", None) == "light"
+    except Exception:
+        is_light = False
+
+    if is_light:
+        return {
+            "axis_label": "#1e293b",
+            "axis_name": "#334155",
+            "legend": "#0f172a",
+            "data_label": "#0f172a",
+            "split_line": "rgba(15, 23, 42, 0.12)",
+            "tooltip_bg": "rgba(255, 255, 255, 0.94)",
+            "tooltip_border": "rgba(15, 118, 110, 0.22)",
+            "tooltip_text": "#0f172a",
+            "tooltip_shadow": "rgba(15, 23, 42, 0.14)",
+            "pointer_shadow": "rgba(15, 118, 110, 0.06)",
+        }
+
+    return {
+        "axis_label": "#e2e8f0",
+        "axis_name": "#cbd5e1",
+        "legend": "#f1f5f9",
+        "data_label": "#f8fafc",
+        "split_line": "rgba(226, 232, 240, 0.16)",
+        "tooltip_bg": "rgba(10, 20, 34, 0.90)",
+        "tooltip_border": "rgba(255, 255, 255, 0.24)",
+        "tooltip_text": "#f8fafc",
+        "tooltip_shadow": "rgba(0, 0, 0, 0.28)",
+        "pointer_shadow": "rgba(255, 255, 255, 0.06)",
+    }
 
 
-def _frosted_tooltip(**kwargs: Any) -> dict[str, Any]:
-    """Bangun konfigurasi tooltip gelap bergaya frosted glass yang konsisten."""
-    return {**_FROSTED_TOOLTIP_STYLE, **kwargs}
+def _axis_label(c: dict[str, str], **kwargs: Any) -> dict[str, Any]:
+    """Konfigurasi label sumbu dengan kontras tinggi."""
+    return {
+        "color": c["axis_label"],
+        "fontSize": 12,
+        "fontWeight": 500,
+        **kwargs,
+    }
+
+
+def _axis_name_style(c: dict[str, str]) -> dict[str, Any]:
+    """Konfigurasi gaya nama sumbu."""
+    return {
+        "color": c["axis_name"],
+        "fontSize": 12,
+        "fontWeight": 600,
+    }
+
+
+def _subtle_split_line(c: dict[str, str]) -> dict[str, Any]:
+    """Konfigurasi garis grid putus-putus yang halus."""
+    return {
+        "show": True,
+        "lineStyle": {"type": "dashed", "color": c["split_line"]},
+    }
+
+
+def _legend_top(c: dict[str, str], **kwargs: Any) -> dict[str, Any]:
+    """Konfigurasi legenda atas dengan teks terang dan mudah terbaca."""
+    return {
+        "top": 2,
+        "itemGap": 18,
+        "itemWidth": 12,
+        "itemHeight": 10,
+        "icon": "roundRect",
+        "textStyle": {
+            "color": c["legend"],
+            "fontSize": 12,
+            "fontWeight": 500,
+        },
+        **kwargs,
+    }
+
+
+def _shadow_pointer(c: dict[str, str]) -> dict[str, Any]:
+    """Sorotan hover bergaya kaca lembut untuk grafik sumbu."""
+    return {
+        "type": "shadow",
+        "shadowStyle": {"color": c["pointer_shadow"]},
+    }
+
+
+def _frosted_tooltip(c: dict[str, str], **kwargs: Any) -> dict[str, Any]:
+    """Bangun konfigurasi tooltip frosted glass yang adaptif terhadap tema."""
+    return {
+        "backgroundColor": c["tooltip_bg"],
+        "borderColor": c["tooltip_border"],
+        "borderWidth": 1,
+        "textStyle": {"color": c["tooltip_text"], "fontSize": 12},
+        "extraCssText": (
+            f"backdrop-filter: blur(12px); border-radius: 10px; "
+            f"box-shadow: 0 8px 24px {c['tooltip_shadow']};"
+        ),
+        **kwargs,
+    }
 
 
 def render_tren_adhb_adhk(
@@ -77,27 +155,34 @@ def render_tren_adhb_adhk(
         }
     )
 
+    c = _chart_colors()
     fmt_num = f"%,.{desimal}f"
     bar_style = {"borderRadius": [8, 8, 0, 0]}
 
     spec = {
         "backgroundColor": "transparent",
         "tooltip": _frosted_tooltip(
+            c,
             trigger="axis",
-            axisPointer={"type": "shadow"},
+            axisPointer=_shadow_pointer(c),
             valueFormatter=fmt_num,
         ),
-        "legend": _LEGEND_TOP,
+        "legend": _legend_top(c),
         "grid": {"left": "3%", "right": "3%", "top": 46, "bottom": 24, "containLabel": True},
         "dataset": {"source": plot_df},
-        "xAxis": {"type": "category", **_CLEAN_AXIS_CHROME},
+        "xAxis": {
+            "type": "category",
+            **_CLEAN_AXIS_CHROME,
+            "axisLabel": _axis_label(c),
+        },
         "yAxis": {
             "type": "value",
             "name": sat_short,
             "nameGap": 12,
+            "nameTextStyle": _axis_name_style(c),
             **_CLEAN_AXIS_CHROME,
-            "splitLine": _SUBTLE_SPLIT_LINE,
-            "axisLabel": {"formatter": "compact"},
+            "splitLine": _subtle_split_line(c),
+            "axisLabel": _axis_label(c, formatter="compact"),
         },
         "series": [
             {
@@ -161,6 +246,7 @@ def render_yoy_dan_ihi(
     y_max = round(max(v_max, 0.0) + max(span * 0.28, 1.2), 1)
     y_min = round(v_min - max(span * 0.22, 1.0), 1) if v_min < 0 else 0
 
+    c = _chart_colors()
     bar_style = {"borderRadius": [8, 8, 0, 0]}
     series: list[dict[str, Any]] = [
         {
@@ -174,8 +260,10 @@ def render_yoy_dan_ihi(
                 "show": True,
                 "position": "top",
                 "distance": 6,
-                "fontSize": 11,
+                "color": c["data_label"],
+                "fontSize": 12,
                 "fontWeight": 600,
+                "textBorderWidth": 0,
                 "formatter": f"{{@{col_yoy}}}%",
             },
         }
@@ -193,8 +281,10 @@ def render_yoy_dan_ihi(
                     "show": True,
                     "position": "top",
                     "distance": 6,
-                    "fontSize": 11,
+                    "color": c["data_label"],
+                    "fontSize": 12,
                     "fontWeight": 600,
+                    "textBorderWidth": 0,
                     "formatter": f"{{@{col_ihi}}}%",
                 },
             }
@@ -203,23 +293,29 @@ def render_yoy_dan_ihi(
     spec = {
         "backgroundColor": "transparent",
         "tooltip": _frosted_tooltip(
+            c,
             trigger="axis",
-            axisPointer={"type": "shadow"},
+            axisPointer=_shadow_pointer(c),
             valueFormatter="%.2f%%",
         ),
-        "legend": _LEGEND_TOP,
+        "legend": _legend_top(c),
         "grid": {"left": "3%", "right": "3%", "top": 48, "bottom": 24, "containLabel": True},
         "dataset": {"source": plot_df},
-        "xAxis": {"type": "category", **_CLEAN_AXIS_CHROME},
+        "xAxis": {
+            "type": "category",
+            **_CLEAN_AXIS_CHROME,
+            "axisLabel": _axis_label(c),
+        },
         "yAxis": {
             "type": "value",
             "name": "%",
             "nameGap": 12,
+            "nameTextStyle": _axis_name_style(c),
             "min": y_min,
             "max": y_max,
             **_CLEAN_AXIS_CHROME,
-            "splitLine": _SUBTLE_SPLIT_LINE,
-            "axisLabel": {"formatter": "{value}%"},
+            "splitLine": _subtle_split_line(c),
+            "axisLabel": _axis_label(c, formatter="{value}%"),
         },
         "series": series,
     }
@@ -261,6 +357,7 @@ def render_bar_horizontal(
         }
     )
 
+    c = _chart_colors()
     fmt_tip = f"%.{desimal}f%%" if is_pct else f"%,.{desimal}f"
     n_items = len(plot_df)
     height = max(240, min(620, 64 + 30 * n_items))
@@ -268,8 +365,9 @@ def render_bar_horizontal(
     spec = {
         "backgroundColor": "transparent",
         "tooltip": _frosted_tooltip(
+            c,
             trigger="axis",
-            axisPointer={"type": "shadow"},
+            axisPointer=_shadow_pointer(c),
             valueFormatter=fmt_tip,
         ),
         "grid": {"left": "2%", "right": "11%", "top": 14, "bottom": 22, "containLabel": True},
@@ -277,10 +375,14 @@ def render_bar_horizontal(
         "xAxis": {
             "type": "value",
             **_CLEAN_AXIS_CHROME,
-            "splitLine": _SUBTLE_SPLIT_LINE,
-            "axisLabel": {"formatter": "{value}%" if is_pct else "compact"},
+            "splitLine": _subtle_split_line(c),
+            "axisLabel": _axis_label(c, formatter="{value}%" if is_pct else "compact"),
         },
-        "yAxis": {"type": "category", **_CLEAN_AXIS_CHROME},
+        "yAxis": {
+            "type": "category",
+            **_CLEAN_AXIS_CHROME,
+            "axisLabel": _axis_label(c),
+        },
         "series": [
             {
                 "type": "bar",
@@ -292,8 +394,10 @@ def render_bar_horizontal(
                     "show": True,
                     "position": "right",
                     "distance": 6,
-                    "fontSize": 11,
-                    "fontWeight": 500,
+                    "color": c["data_label"],
+                    "fontSize": 12,
+                    "fontWeight": 600,
+                    "textBorderWidth": 0,
                     "formatter": f"{{@{value_label}}}%" if is_pct else f"{{@{value_label}}}",
                 },
             }
@@ -336,9 +440,11 @@ def render_donut_pangsa(
         }
     )
 
+    c = _chart_colors()
     spec = {
         "backgroundColor": "transparent",
         "tooltip": _frosted_tooltip(
+            c,
             trigger="item",
             formatter="{b}: {c}% ({d}%)",
         ),
@@ -349,6 +455,13 @@ def render_donut_pangsa(
             "itemWidth": 11,
             "itemHeight": 10,
             "icon": "circle",
+            "textStyle": {
+                "color": c["legend"],
+                "fontSize": 12,
+                "fontWeight": 500,
+            },
+            "pageTextStyle": {"color": c["legend"]},
+            "pageIconColor": c["legend"],
         },
         "dataset": {"source": plot_df},
         "series": [
@@ -363,8 +476,20 @@ def render_donut_pangsa(
                     "borderColor": "transparent",
                 },
                 "encode": {"itemName": "Komponen", "value": "Pangsa (%)"},
-                "label": {"formatter": "{d}%", "overflow": "none", "fontSize": 11, "fontWeight": 600},
-                "labelLine": {"length": 10, "length2": 8, "smooth": True},
+                "label": {
+                    "formatter": "{d}%",
+                    "overflow": "none",
+                    "color": c["data_label"],
+                    "fontSize": 12,
+                    "fontWeight": 600,
+                    "textBorderWidth": 0,
+                },
+                "labelLine": {
+                    "length": 10,
+                    "length2": 8,
+                    "smooth": True,
+                    "lineStyle": {"color": c["axis_name"]},
+                },
             }
         ],
     }
@@ -421,6 +546,7 @@ def render_kuadran_sektor(
         ("Perlu Perhatian", "#F43F5E", "rgba(244, 63, 94, 0.55)"),
     ]
 
+    c = _chart_colors()
     datasets: list[dict[str, Any]] = [{"source": plot_df}]
     series: list[dict[str, Any]] = []
     kuadran_codes: dict[str, list[str]] = {}
@@ -428,8 +554,13 @@ def render_kuadran_sektor(
     mark_line_spec: dict[str, Any] = {
         "silent": True,
         "symbol": ["none", "none"],
-        "lineStyle": {"type": "dashed", "width": 1.4, "color": "#94a3b8", "opacity": 0.65},
-        "label": {"fontSize": 11, "fontWeight": 500},
+        "lineStyle": {"type": "dashed", "width": 1.4, "color": c["axis_name"], "opacity": 0.65},
+        "label": {
+            "color": c["axis_name"],
+            "fontSize": 11,
+            "fontWeight": 600,
+            "textBorderWidth": 0,
+        },
         "data": [
             {"xAxis": avg_pangsa, "label": {"formatter": f"Rata-rata pangsa {avg_pangsa:.2f}%", "position": "insideEndTop"}},
             {"yAxis": avg_yoy, "label": {"formatter": f"Rata-rata YoY {avg_yoy:.2f}%", "position": "insideEndTop"}},
@@ -476,8 +607,10 @@ def render_kuadran_sektor(
                 "position": "top",
                 "distance": 6,
                 "formatter": "{@Kode}",
-                "fontSize": 11,
-                "fontWeight": 700,
+                "color": c["data_label"],
+                "fontSize": 12,
+                "fontWeight": 600,
+                "textBorderWidth": 0,
             },
         }
         if not mark_line_attached and codes:
@@ -498,6 +631,7 @@ def render_kuadran_sektor(
     spec = {
         "backgroundColor": "transparent",
         "tooltip": _frosted_tooltip(
+            c,
             trigger="item",
             formatter=(
                 "<b>{@Kode} · {@Sektor}</b><br/>"
@@ -506,10 +640,7 @@ def render_kuadran_sektor(
                 "Pertumbuhan YoY: {@Pertumbuhan YoY (%)}%"
             ),
         ),
-        "legend": {
-            **_LEGEND_TOP,
-            "icon": "circle",
-        },
+        "legend": _legend_top(c, icon="circle"),
         "grid": {"left": "4%", "right": "5%", "top": 50, "bottom": 36, "containLabel": True},
         "dataset": datasets,
         "xAxis": {
@@ -517,21 +648,23 @@ def render_kuadran_sektor(
             "name": "Pangsa ADHB (%)",
             "nameLocation": "middle",
             "nameGap": 26,
+            "nameTextStyle": _axis_name_style(c),
             "min": 0,
             "max": x_max,
             **_CLEAN_AXIS_CHROME,
-            "splitLine": _SUBTLE_SPLIT_LINE,
-            "axisLabel": {"formatter": "{value}%"},
+            "splitLine": _subtle_split_line(c),
+            "axisLabel": _axis_label(c, formatter="{value}%"),
         },
         "yAxis": {
             "type": "value",
             "name": "YoY ADHK (%)",
             "nameGap": 12,
+            "nameTextStyle": _axis_name_style(c),
             "min": y_min,
             "max": y_max,
             **_CLEAN_AXIS_CHROME,
-            "splitLine": _SUBTLE_SPLIT_LINE,
-            "axisLabel": {"formatter": "{value}%"},
+            "splitLine": _subtle_split_line(c),
+            "axisLabel": _axis_label(c, formatter="{value}%"),
         },
         "series": series,
     }
@@ -580,26 +713,33 @@ def render_komparasi_riwayat(
     merged["Tahun"] = merged["tahun"].astype(str)
     plot_df = merged[["Tahun", label_a, label_b]].reset_index(drop=True)
 
+    c = _chart_colors()
     bar_style = {"borderRadius": [8, 8, 0, 0]}
 
     spec = {
         "backgroundColor": "transparent",
         "tooltip": _frosted_tooltip(
+            c,
             trigger="axis",
-            axisPointer={"type": "shadow"},
+            axisPointer=_shadow_pointer(c),
             valueFormatter=f"%,.{desimal}f",
         ),
-        "legend": _LEGEND_TOP,
+        "legend": _legend_top(c),
         "grid": {"left": "3%", "right": "3%", "top": 46, "bottom": 24, "containLabel": True},
         "dataset": {"source": plot_df},
-        "xAxis": {"type": "category", **_CLEAN_AXIS_CHROME},
+        "xAxis": {
+            "type": "category",
+            **_CLEAN_AXIS_CHROME,
+            "axisLabel": _axis_label(c),
+        },
         "yAxis": {
             "type": "value",
             "name": sat_short,
             "nameGap": 12,
+            "nameTextStyle": _axis_name_style(c),
             **_CLEAN_AXIS_CHROME,
-            "splitLine": _SUBTLE_SPLIT_LINE,
-            "axisLabel": {"formatter": "compact"},
+            "splitLine": _subtle_split_line(c),
+            "axisLabel": _axis_label(c, formatter="compact"),
         },
         "series": [
             {
@@ -679,30 +819,33 @@ def render_komparasi_sektor_grouped(
         st.caption("Tidak ada sektor yang dapat dibandingkan.")
         return
 
+    c = _chart_colors()
     bar_style = {"borderRadius": [8, 8, 0, 0]}
 
     spec = {
         "backgroundColor": "transparent",
         "tooltip": _frosted_tooltip(
+            c,
             trigger="axis",
-            axisPointer={"type": "shadow"},
+            axisPointer=_shadow_pointer(c),
             valueFormatter=fmt_tip,
         ),
-        "legend": _LEGEND_TOP,
+        "legend": _legend_top(c),
         "grid": {"left": "3%", "right": "3%", "top": 46, "bottom": 62, "containLabel": True},
         "dataset": {"source": plot_df},
         "xAxis": {
             "type": "category",
             **_CLEAN_AXIS_CHROME,
-            "axisLabel": {"rotate": 25, "interval": 0},
+            "axisLabel": _axis_label(c, rotate=25, interval=0),
         },
         "yAxis": {
             "type": "value",
             "name": unit_lbl,
             "nameGap": 12,
+            "nameTextStyle": _axis_name_style(c),
             **_CLEAN_AXIS_CHROME,
-            "splitLine": _SUBTLE_SPLIT_LINE,
-            "axisLabel": {"formatter": "{value}%" if is_pct else "compact"},
+            "splitLine": _subtle_split_line(c),
+            "axisLabel": _axis_label(c, formatter="{value}%" if is_pct else "compact"),
         },
         "series": [
             {

@@ -72,9 +72,9 @@ dataframeHeaderTextColor = "#0F172A"
 
 [theme.dark]
 primaryColor = "#14B8A6"
-backgroundColor = "#080D10"
-secondaryBackgroundColor = "#101A1F"
-codeBackgroundColor = "#101A1F"
+backgroundColor = "#0c1726"
+secondaryBackgroundColor = "#132236"
+codeBackgroundColor = "#162940"
 textColor = "#EDF4F4"
 linkColor = "#5EEAD4"
 borderColor = "#1F3138"
@@ -108,8 +108,8 @@ chartSequentialColors = [
     "#CCFBF1",
     "#F0FDFA",
 ]
-dataframeBorderColor = "#1F3138"
-dataframeHeaderBackgroundColor = "#0E181D"
+dataframeBorderColor = "#243b55"
+dataframeHeaderBackgroundColor = "#14263c"
 dataframeHeaderTextColor = "#E2F0EE"
 
 [theme.light.sidebar]

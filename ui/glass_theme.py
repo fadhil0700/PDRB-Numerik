@@ -46,6 +46,10 @@ _DARK_TOKENS = """
     --glass-shadow-hover: 0 18px 44px rgba(0, 0, 0, 0.44), 0 0 24px rgba(45, 212, 191, 0.14);
     --glass-primary-bg: linear-gradient(135deg, rgba(20, 184, 166, 0.86) 0%, rgba(14, 165, 233, 0.82) 100%);
     --glass-primary-shadow: 0 8px 24px rgba(20, 184, 166, 0.35);
+    --glass-seg-hover: rgba(255, 255, 255, 0.12);
+    --glass-code-bg: rgba(255, 255, 255, 0.11);
+    --glass-code-text: #e0f7f4;
+    --glass-table-header-bg: rgba(255, 255, 255, 0.08);
 """
 
 _LIGHT_TOKENS = """
@@ -88,6 +92,10 @@ _LIGHT_TOKENS = """
     --glass-shadow-hover: 0 16px 38px rgba(15, 23, 42, 0.13);
     --glass-primary-bg: linear-gradient(135deg, rgba(15, 118, 110, 0.90) 0%, rgba(2, 132, 199, 0.86) 100%);
     --glass-primary-shadow: 0 8px 20px rgba(15, 118, 110, 0.25);
+    --glass-seg-hover: rgba(15, 118, 110, 0.08);
+    --glass-code-bg: rgba(15, 118, 110, 0.09);
+    --glass-code-text: #0f3d3e;
+    --glass-table-header-bg: rgba(15, 118, 110, 0.06);
 """
 
 
@@ -350,12 +358,94 @@ def inject_glass_theme() -> None:
     box-shadow: inset 0 1px 0 var(--glass-specular-top);
 }}
 
+[data-testid="stBaseButton-segmented_control"] {{
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    transition: background 150ms ease, color 150ms ease !important;
+}}
+
+[data-testid="stBaseButton-segmented_control"]:hover {{
+    background: var(--glass-seg-hover) !important;
+}}
+
 [data-testid="stBaseButton-segmented_controlActive"] {{
     background: var(--glass-primary-bg) !important;
     color: #ffffff !important;
     border: 1px solid rgba(255, 255, 255, 0.36) !important;
     border-radius: 10px !important;
     box-shadow: 0 4px 14px rgba(20, 184, 166, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.40) !important;
+}}
+
+/* 7b. Chip kode inline & blok kode kaca transparan */
+[data-testid="stMarkdownContainer"] code,
+code {{
+    background: var(--glass-code-bg) !important;
+    color: var(--glass-code-text) !important;
+    border: 1px solid var(--glass-border-subtle) !important;
+    border-radius: 7px !important;
+    padding: 0.12em 0.44em !important;
+}}
+
+[data-testid="stCode"],
+pre {{
+    background: var(--glass-control-bg) !important;
+    border: 1px solid var(--glass-border-subtle) !important;
+    border-radius: 12px !important;
+}}
+
+[data-testid="stCode"] > div,
+[data-testid="stCode"] pre {{
+    background: transparent !important;
+    border: none !important;
+}}
+
+pre code {{
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+}}
+
+/* 7c. Tabel st.table & st.dataframe menyatu dengan kartu kaca */
+[data-testid="stTable"] {{
+    background: transparent !important;
+    border-radius: 14px !important;
+    overflow: hidden !important;
+    border: 1px solid var(--glass-border-subtle) !important;
+}}
+
+[data-testid="stTable"] table,
+[data-testid="stTable"] thead,
+[data-testid="stTable"] tbody,
+[data-testid="stTable"] tr,
+[data-testid="stTable"] td {{
+    background: transparent !important;
+    border-color: var(--glass-border-subtle) !important;
+}}
+
+[data-testid="stTable"] th {{
+    background: var(--glass-table-header-bg) !important;
+    border-color: var(--glass-border-subtle) !important;
+}}
+
+[data-testid="stDataFrame"] {{
+    border-radius: 16px !important;
+    overflow: hidden !important;
+    border: 1px solid var(--glass-border) !important;
+    box-shadow: var(--glass-shadow);
+}}
+
+/* 7d. Rumus KaTeX / st.latex kontras tajam & jarak nyaman */
+.katex-display {{
+    margin: 0.55rem 0 !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+}}
+
+.katex,
+.katex-display {{
+    color: inherit !important;
 }}
 
 [data-testid="stPopoverBody"] {{
@@ -383,7 +473,8 @@ def inject_glass_theme() -> None:
     [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"],
     [data-testid="stMetric"],
     [data-testid="stBaseButton-secondary"],
-    [data-testid="stBaseButton-primary"] {{
+    [data-testid="stBaseButton-primary"],
+    [data-testid="stBaseButton-segmented_control"] {{
         animation: none !important;
         transition: none !important;
         transform: none !important;
