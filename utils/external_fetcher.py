@@ -14,7 +14,9 @@ Sumber yang didukung:
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import re
+import time
 from typing import Any
 from urllib.parse import quote, urlparse
 
@@ -23,7 +25,12 @@ import requests
 
 from utils.pdrb_engine import baca_file_ke_sheets
 
-DEFAULT_TIMEOUT = 15
+DEFAULT_TIMEOUT = 30
+WB_TIMEOUT = 35
+HTTP_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36",
+    "Accept": "application/json, text/plain, */*",
+}
 
 
 def _samarkan_api_key(teks: str, api_key: str = "") -> str:
@@ -73,19 +80,33 @@ def _wb_fetch_series(country: str, indicator: str, tahun_mulai: int, tahun_akhir
         "date": f"{tahun_mulai}:{tahun_akhir}",
         "per_page": 100,
     }
-    try:
-        resp = requests.get(url, params=params, timeout=DEFAULT_TIMEOUT)
-        resp.raise_for_status()
-        payload = resp.json()
-    except requests.exceptions.Timeout as err:
-        raise ValueError("Koneksi ke World Bank Open Data API habis waktu (timeout). Coba lagi beberapa saat.") from err
-    except requests.exceptions.HTTPError as err:
-        code = err.response.status_code if err.response is not None else "tidak diketahui"
-        raise ValueError(f"World Bank Open Data API menolak permintaan (HTTP {code}) untuk kode negara '{country}'.") from err
-    except requests.exceptions.RequestException as err:
-        raise ValueError(f"Gagal terhubung ke World Bank Open Data API: {err}") from err
-    except ValueError as err:
-        raise ValueError("Respons dari World Bank Open Data API tidak berformat JSON yang valid.") from err
+    last_err: Exception | None = None
+    payload: Any = None
+    for attempt in range(2):
+        try:
+            resp = requests.get(url, params=params, headers=HTTP_HEADERS, timeout=WB_TIMEOUT)
+            resp.raise_for_status()
+            payload = resp.json()
+            last_err = None
+            break
+        except requests.exceptions.Timeout as err:
+            last_err = ValueError("Koneksi ke World Bank Open Data API habis waktu (timeout). Coba lagi beberapa saat.")
+            if attempt == 0:
+                time.sleep(0.8)
+                continue
+        except requests.exceptions.HTTPError as err:
+            code = err.response.status_code if err.response is not None else "tidak diketahui"
+            if err.response is not None and err.response.status_code >= 500 and attempt == 0:
+                time.sleep(0.8)
+                continue
+            raise ValueError(f"World Bank Open Data API menolak permintaan (HTTP {code}) untuk kode negara '{country}'.") from err
+        except requests.exceptions.RequestException as err:
+            raise ValueError(f"Gagal terhubung ke World Bank Open Data API: {err}") from err
+        except ValueError as err:
+            raise ValueError("Respons dari World Bank Open Data API tidak berformat JSON yang valid.") from err
+
+    if last_err is not None:
+        raise last_err
 
     if isinstance(payload, list) and len(payload) == 1 and isinstance(payload[0], dict) and "message" in payload[0]:
         raise ValueError(
@@ -108,7 +129,7 @@ def ambil_data_world_bank(
     tahun_akhir: int = 2024,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
     """
-    Tarik PDB sektoral dari World Bank Open Data API (USD).
+    Tarik PDB sektoral dari World Bank Open Data API (USD) secara paralel dengan retry otomatis.
     Catatan: Nilai 'Industri Lainnya' dihitung sebagai (Total Industri − Manufaktur)
     agar tidak terjadi penghitungan ganda.
     """
@@ -118,13 +139,35 @@ def ambil_data_world_bank(
     if tahun_mulai > tahun_akhir:
         raise ValueError("Tahun mulai tidak boleh lebih besar dari tahun akhir.")
 
-    pop_map = _wb_fetch_series(kode_negara, WB_POP_INDICATOR, tahun_mulai, tahun_akhir)
-    data_map: dict[str, dict[str, dict[int, float]]] = {}
+    # Tarik seluruh indikator secara paralel agar 5-6x lebih cepat & tidak mudah timeout
+    tasks: list[tuple[str, str, str]] = [("POP", "pop", WB_POP_INDICATOR)]
     for item in WB_SEKTOR_INDICATORS:
-        data_map[item["kode"]] = {
-            "adhb": _wb_fetch_series(kode_negara, item["adhb_ind"], tahun_mulai, tahun_akhir),
-            "adhk": _wb_fetch_series(kode_negara, item["adhk_ind"], tahun_mulai, tahun_akhir),
+        tasks.append((item["kode"], "adhb", item["adhb_ind"]))
+        tasks.append((item["kode"], "adhk", item["adhk_ind"]))
+
+    fetched: dict[tuple[str, str], dict[int, float]] = {}
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        fut_map = {
+            pool.submit(_wb_fetch_series, kode_negara, ind, tahun_mulai, tahun_akhir): (kode, kind)
+            for kode, kind, ind in tasks
         }
+        for fut, (kode, kind) in fut_map.items():
+            try:
+                fetched[(kode, kind)] = fut.result()
+            except ValueError:
+                if kode == "POP":
+                    fetched[(kode, kind)] = {}  # Penduduk bersifat opsional
+                else:
+                    raise
+
+    pop_map = fetched.get(("POP", "pop"), {})
+    data_map: dict[str, dict[str, dict[int, float]]] = {
+        item["kode"]: {
+            "adhb": fetched.get((item["kode"], "adhb"), {}),
+            "adhk": fetched.get((item["kode"], "adhk"), {}),
+        }
+        for item in WB_SEKTOR_INDICATORS
+    }
 
     # Hindari double-counting Industri (NV.IND.TOTL sudah termasuk NV.IND.MANF)
     all_years = sorted(
@@ -192,14 +235,19 @@ def cari_variabel_bps(api_key: str, domain: str = "0000", keyword: str = "PDRB")
     if not dom:
         raise ValueError("Kode domain BPS belum diisi (contoh: 0000, 3200, 3214).")
 
+    params_var: dict[str, str] = {"model": "var", "lang": "ind", "domain": dom, "key": key}
     if kw:
-        kw_enc = quote(kw, safe="")
-        url = f"https://webapi.bps.go.id/v1/api/list/model/var/lang/ind/domain/{dom}/keyword/{kw_enc}/key/{key}/"
-    else:
-        url = f"https://webapi.bps.go.id/v1/api/list/model/var/lang/ind/domain/{dom}/key/{key}/"
+        params_var["keyword"] = kw
 
     try:
-        resp = requests.get(url, timeout=DEFAULT_TIMEOUT)
+        resp = requests.get("https://webapi.bps.go.id/v1/api/list", params=params_var, headers=HTTP_HEADERS, timeout=DEFAULT_TIMEOUT)
+        if resp.status_code in (400, 404):
+            if kw:
+                kw_enc = quote(kw, safe="")
+                url_fb = f"https://webapi.bps.go.id/v1/api/list/model/var/lang/ind/domain/{dom}/keyword/{kw_enc}/key/{key}/"
+            else:
+                url_fb = f"https://webapi.bps.go.id/v1/api/list/model/var/lang/ind/domain/{dom}/key/{key}/"
+            resp = requests.get(url_fb, headers=HTTP_HEADERS, timeout=DEFAULT_TIMEOUT)
         resp.raise_for_status()
         payload = resp.json()
     except requests.exceptions.Timeout as err:
@@ -315,13 +363,13 @@ def ambil_data_bps_var(api_key: str, domain: str, var_id: str) -> tuple[pd.DataF
     if not dom or not vid:
         raise ValueError("Kode domain dan ID variabel BPS wajib diisi.")
 
-    url_utama = f"https://webapi.bps.go.id/v1/api/list/model/data/lang/ind/domain/{dom}/var/{vid}/key/{key}/"
-    url_fallback = f"https://webapi.bps.go.id/v1/api/list/model/data/domain/{dom}/var/{vid}/key/{key}/"
+    params_data = {"model": "data", "lang": "ind", "domain": dom, "var": vid, "key": key}
+    url_path = f"https://webapi.bps.go.id/v1/api/list/model/data/lang/ind/domain/{dom}/var/{vid}/key/{key}/"
 
     try:
-        resp = requests.get(url_utama, timeout=DEFAULT_TIMEOUT)
+        resp = requests.get("https://webapi.bps.go.id/v1/api/list", params=params_data, headers=HTTP_HEADERS, timeout=DEFAULT_TIMEOUT)
         if resp.status_code in (400, 404):
-            resp = requests.get(url_fallback, timeout=DEFAULT_TIMEOUT)
+            resp = requests.get(url_path, headers=HTTP_HEADERS, timeout=DEFAULT_TIMEOUT)
     except requests.exceptions.Timeout as err:
         raise ValueError("Koneksi ke BPS WebAPI habis waktu (timeout). Coba lagi beberapa saat.") from err
     except requests.exceptions.RequestException as err:
