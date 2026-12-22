@@ -363,23 +363,49 @@ def ambil_data_bps_var(api_key: str, domain: str, var_id: str) -> tuple[pd.DataF
     if not dom or not vid:
         raise ValueError("Kode domain dan ID variabel BPS wajib diisi.")
 
-    params_data = {"model": "data", "lang": "ind", "domain": dom, "var": vid, "key": key}
-    url_path = f"https://webapi.bps.go.id/v1/api/list/model/data/lang/ind/domain/{dom}/var/{vid}/key/{key}/"
+    kandidat_urls = [
+        f"https://webapi.bps.go.id/v1/api/list/model/data/lang/ind/domain/{dom}/var/{vid}/key/{key}",
+        f"https://webapi.bps.go.id/v1/api/list/model/data/domain/{dom}/var/{vid}/key/{key}",
+        f"https://webapi.bps.go.id/v1/api/list/model/data/lang/ind/domain/{dom}/var/{vid}/key/{key}/",
+    ]
 
+    resp: requests.Response | None = None
     try:
-        resp = requests.get("https://webapi.bps.go.id/v1/api/list", params=params_data, headers=HTTP_HEADERS, timeout=DEFAULT_TIMEOUT)
-        if resp.status_code in (400, 404):
-            resp = requests.get(url_path, headers=HTTP_HEADERS, timeout=DEFAULT_TIMEOUT)
+        for u in kandidat_urls:
+            resp = requests.get(u, headers=HTTP_HEADERS, timeout=DEFAULT_TIMEOUT)
+            if resp.status_code < 400:
+                break
+
+        # Beberapa tabel dinamis BPS mewajibkan parameter periode /th/{th_id}
+        if resp is not None and resp.status_code in (400, 404):
+            th_url = f"https://webapi.bps.go.id/v1/api/list/model/th/domain/{dom}/var/{vid}/key/{key}"
+            th_resp = requests.get(th_url, headers=HTTP_HEADERS, timeout=DEFAULT_TIMEOUT)
+            if th_resp.status_code < 400:
+                th_json = th_resp.json()
+                th_data = th_json.get("data", [])
+                th_items = th_data[1] if isinstance(th_data, list) and len(th_data) >= 2 and isinstance(th_data[1], list) else []
+                th_ids = [str(it.get("th_id")) for it in th_items if it.get("th_id") is not None]
+                if th_ids:
+                    # Ambil hingga 5 tahun terakhir agar tetap cepat & lengkap
+                    th_param = ";".join(th_ids[-5:])
+                    u_th = f"https://webapi.bps.go.id/v1/api/list/model/data/lang/ind/domain/{dom}/var/{vid}/th/{th_param}/key/{key}"
+                    resp = requests.get(u_th, headers=HTTP_HEADERS, timeout=DEFAULT_TIMEOUT)
+                    if resp.status_code >= 400:
+                        u_th_single = f"https://webapi.bps.go.id/v1/api/list/model/data/lang/ind/domain/{dom}/var/{vid}/th/{th_ids[-1]}/key/{key}"
+                        resp = requests.get(u_th_single, headers=HTTP_HEADERS, timeout=DEFAULT_TIMEOUT)
     except requests.exceptions.Timeout as err:
         raise ValueError("Koneksi ke BPS WebAPI habis waktu (timeout). Coba lagi beberapa saat.") from err
     except requests.exceptions.RequestException as err:
         raise ValueError(_samarkan_api_key(f"Gagal menghubungi BPS WebAPI: {err}", key)) from err
 
-    if resp.status_code >= 400:
+    if resp is None or resp.status_code >= 400:
+        code = resp.status_code if resp is not None else "tidak diketahui"
+        detail_txt = _samarkan_api_key((resp.text or "").strip()[:160], key) if resp is not None else ""
+        extra = f" Detail: {detail_txt}" if detail_txt and "<html" not in detail_txt.lower() else ""
         raise ValueError(
             _samarkan_api_key(
-                f"BPS WebAPI menolak permintaan (HTTP {resp.status_code}) untuk domain {dom}, var {vid}. "
-                "Pastikan tabel tersebut tersedia dan merupakan data tabel dinamis BPS.",
+                f"BPS WebAPI menolak permintaan (HTTP {code}) untuk domain {dom}, var {vid}. "
+                f"Pastikan tabel tersebut tersedia dan merupakan data tabel dinamis BPS.{extra}",
                 key,
             )
         )
