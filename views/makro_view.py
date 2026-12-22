@@ -16,6 +16,7 @@ from ui.state import AppContext
 from utils.charts import (
     render_bar_horizontal,
     render_donut_pangsa,
+    render_kuadran_sektor,
     render_tren_adhb_adhk,
     render_yoy_dan_ihi,
 )
@@ -127,6 +128,39 @@ def render_makro(ctx: AppContext) -> None:
                 alt_text=f"Struktur pangsa kelompok Primer, Sekunder, dan Tersier tahun {tahun_fokus}",
                 key="makro_donut_kelompok",
             )
+
+    with st.container(border=True):
+        st.markdown(f"**:material/scatter_plot: Peta kuadran kinerja sektor — Tipologi 4 kuadran ({tahun_fokus})**")
+        st.caption(
+            "Memetakan kontribusi pangsa ADHB (%) terhadap laju pertumbuhan riil YoY (%) untuk mengidentifikasi sektor penggerak utama."
+        )
+        quad_info = render_kuadran_sektor(
+            sek_t,
+            tahun_fokus=tahun_fokus,
+            judul_entitas=snap["wilayah"],
+            key="makro_kuadran_sektor",
+        )
+        if quad_info is not None:
+            q_map = quad_info["kuadran"]
+            qc1, qc2, qc3, qc4 = st.columns(4)
+            with qc1:
+                st.markdown(":green-badge[:material/rocket_launch: Unggulan]")
+                st.caption("Pangsa ≥ rata-rata · YoY ≥ rata-rata")
+                st.markdown(f"**Sektor:** {', '.join(q_map['Unggulan']) if q_map['Unggulan'] else '—'}")
+            with qc2:
+                st.markdown(":blue-badge[:material/trending_up: Potensial]")
+                st.caption("Pangsa < rata-rata · YoY ≥ rata-rata")
+                st.markdown(f"**Sektor:** {', '.join(q_map['Potensial']) if q_map['Potensial'] else '—'}")
+            with qc3:
+                st.markdown(":orange-badge[:material/balance: Mapan]")
+                st.caption("Pangsa ≥ rata-rata · YoY < rata-rata")
+                st.markdown(f"**Sektor:** {', '.join(q_map['Mapan']) if q_map['Mapan'] else '—'}")
+            with qc4:
+                st.markdown(":red-badge[:material/priority_high: Perlu Perhatian]")
+                st.caption("Pangsa < rata-rata · YoY < rata-rata")
+                st.markdown(
+                    f"**Sektor:** {', '.join(q_map['Perlu Perhatian']) if q_map['Perlu Perhatian'] else '—'}"
+                )
 
     render_analisis_makro(ctx, "makro")
 

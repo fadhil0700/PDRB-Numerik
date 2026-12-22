@@ -1,14 +1,15 @@
 """
-Tampilan Halaman Panduan & Kamus Istilah PDRB.
+Tampilan Halaman Pusat Panduan & Literasi PDRB.
 
 File ini mengatur:
-- Daftar istilah ekonomi PDRB (ADHB, ADHK, YoY, Pangsa, IHI, SoG, KBLI, dan Anomali).
-- Filter kategori dan kolom pencarian istilah.
-- Kartu ringkasan alur singkat penggunaan aplikasi.
+- Kamus istilah ekonomi PDRB (9 istilah utama, bisa dicari & difilter).
+- Panduan cara baca & diagnosis cepat (studi kasus mini 30 detik, matriks 4 kondisi ekonomi, cheat sheet ADHB vs ADHK).
+- Metodologi penghitungan BPS (6 metode ADHB/ADHK, tahun dasar 2010, status angka * / **) serta alur penggunaan aplikasi.
 """
 
 from __future__ import annotations
 
+import pandas as pd
 import streamlit as st
 
 from ui.state import AppContext
@@ -97,6 +98,225 @@ KAMUS_ITEMS: list[dict[str, str]] = [
     },
 ]
 
+DIAGNOSIS_QUADRANT: list[dict[str, str]] = [
+    {
+        "judul": "Pertumbuhan sehat (ekspansi volume)",
+        "badge": ":green-badge[YoY tinggi · Inflasi IHI terkendali]",
+        "ciri": "Volume produksi barang dan jasa bertambah nyata, sementara kenaikan harga tetap wajar.",
+        "makna": "Kondisi paling ideal: daya beli terjaga dan kapasitas produksi berjalan produktif.",
+        "aksi": "Pertahankan iklim usaha, jaga kelancaran distribusi, dan dorong investasi produktif.",
+    },
+    {
+        "judul": "Ekonomi panas (overheating)",
+        "badge": ":orange-badge[YoY tinggi · Inflasi IHI tinggi]",
+        "ciri": "Produksi tumbuh cepat, tetapi harga juga ikut melonjak tajam karena permintaan melampaui pasokan.",
+        "makna": "Nilai rupiah terlihat besar, namun beban biaya hidup dan bahan baku ikut menanjak.",
+        "aksi": "Cek hambatan pasokan/logistik dan jaga stabilitas harga agar pertumbuhan tidak tergerus inflasi.",
+    },
+    {
+        "judul": "Stagflasi (waspada)",
+        "badge": ":red-badge[YoY rendah/negatif · Inflasi IHI tinggi]",
+        "ciri": "Produksi melambat atau menyusut, tetapi tingkat harga justru naik tinggi.",
+        "makna": "Sinyal paling berisiko: masyarakat menghadapi harga mahal saat output ekonomi melemah.",
+        "aksi": "Telusuri gangguan pasokan (gagal panen, biaya energi/input naik) dan siapkan intervensi rantai pasok.",
+    },
+    {
+        "judul": "Lesu / deflasi permintaan",
+        "badge": ":blue-badge[YoY rendah/negatif · Inflasi IHI rendah/negatif]",
+        "ciri": "Produksi melambat atau turun disertai harga yang stagnan atau merosot.",
+        "makna": "Menandakan lemahnya permintaan pasar, daya beli turun, atau kelebihan pasokan di sektor tersebut.",
+        "aksi": "Dorong permintaan domestik, perluas akses pasar, dan evaluasi daya saing produk daerah.",
+    },
+]
+
+ADHB_VS_ADHK_ROWS: list[dict[str, str]] = [
+    {
+        "Pertanyaan analisis": "Berapa nilai ekonomi daerah saat ini dalam rupiah berjalan?",
+        "Gunakan": ":blue-badge[ADHB] — mencerminkan harga transaksi aktual tahun berjalan.",
+    },
+    {
+        "Pertanyaan analisis": "Sektor mana yang paling besar porsinya (Pangsa / Distribusi %)?",
+        "Gunakan": ":blue-badge[ADHB] — standar BPS untuk menghitung struktur & pangsa sektor (total = 100%).",
+    },
+    {
+        "Pertanyaan analisis": "Berapa pertumbuhan ekonomi riil (YoY %) tanpa bias inflasi?",
+        "Gunakan": ":green-badge[ADHK] — harga dikunci di tahun dasar 2010 sehingga hanya mengukur perubahan volume.",
+    },
+    {
+        "Pertanyaan analisis": "Sektor mana yang paling mendorong laju pertumbuhan (SoG, pp)?",
+        "Gunakan": ":green-badge[ADHK] — kontribusi poin persentase dihitung dari selisih volume riil tahunan.",
+    },
+    {
+        "Pertanyaan analisis": "Apakah kenaikan nilai sektor didorong produksi atau kenaikan harga?",
+        "Gunakan": ":blue-badge[ADHB] + :green-badge[ADHK] — bandingkan keduanya lewat Indeks Harga Implisit (IHI = ADHB ÷ ADHK × 100).",
+    },
+]
+
+METODE_BPS_ROWS: list[dict[str, str]] = [
+    {
+        "Metode BPS": "**1. Pendekatan langsung**",
+        "Cara kerja singkat": "Menghitung nilai produksi langsung dari data kuantitas dan harga pasar tahun berjalan.",
+        "Kapan digunakan": "Untuk memperoleh **ADHB** saat data produksi & harga komoditas tersedia rinci (mis. pertanian utama, tambang, listrik).",
+    },
+    {
+        "Metode BPS": "**2. Revaluasi (Q × P₀)**",
+        "Cara kerja singkat": "Mengalikan volume produksi tahun berjalan (*Qₜ*) dengan harga tetap tahun dasar 2010 (*P₀*).",
+        "Kapan digunakan": "Untuk memperoleh **ADHK** pada sektor berbasis komoditas fisik seperti Pertanian, Pertambangan, dan Energi.",
+    },
+    {
+        "Metode BPS": "**3. Ekstrapolasi (indeks volume)**",
+        "Cara kerja singkat": "Mengalikan nilai ADHK tahun sebelumnya dengan indeks pertumbuhan volume (IPI, jumlah penumpang, tenaga kerja, dll.).",
+        "Kapan digunakan": "Untuk memperoleh **ADHK** ketika data harga rinci sulit diperoleh, tetapi indikator aktivitas/volume tersedia rutin.",
+    },
+    {
+        "Metode BPS": "**4. Deflasi (ADHB ÷ IHI)**",
+        "Cara kerja singkat": "Membagi nilai ADHB dengan indeks harga yang sesuai (IHK, IHPB, atau indeks harga produsen) untuk menyaring inflasi.",
+        "Kapan digunakan": "Untuk memperoleh **ADHK** pada sektor dengan ragam produk/jasa sangat banyak (Perdagangan, Konstruksi, Jasa).",
+    },
+    {
+        "Metode BPS": "**5. Reflasi (ADHK × IHI)**",
+        "Cara kerja singkat": "Kebalikan deflasi: mengalikan nilai ADHK dengan indeks harga tahun berjalan untuk mengestimasi nilai nominal.",
+        "Kapan digunakan": "Untuk memperoleh **ADHB** sementara saat data volume sudah tersedia, namun laporan nilai transaksi nominal belum lengkap.",
+    },
+    {
+        "Metode BPS": "**6. Output − konsumsi antara & biaya**",
+        "Cara kerja singkat": "Nilai tambah bruto dihitung dari nilai output dikurangi biaya bahan/jasa antara, atau dari total biaya produksi (upah + penyusutan + pajak neto).",
+        "Kapan digunakan": "Standar pembentukan NTB semua sektor; pendekatan biaya khusus dipakai untuk jasa non-pasar seperti Administrasi Pemerintahan.",
+    },
+]
+
+
+def _render_kamus_section() -> None:
+    """Merender bagian Kamus istilah PDRB yang dapat dicari dan difilter."""
+    st.subheader("Kamus istilah PDRB", anchor=False)
+    st.caption(
+        "9 variabel inti yang tampil di seluruh halaman aplikasi, dijelaskan dengan arti, makna saat naik/turun, dan contoh nyata."
+    )
+
+    with st.container(horizontal=True, vertical_alignment="center"):
+        kat_kamus = st.segmented_control(
+            "Filter kategori kamus",
+            options=["Semua", "Nilai & Pertumbuhan", "Harga & Kontribusi", "Struktur & Peringatan"],
+            default="Semua",
+            required=True,
+            label_visibility="collapsed",
+            key="kamus_filter_kat",
+        )
+        cari_kamus = st.text_input(
+            "Cari istilah",
+            placeholder="Cari istilah (mis. YoY, ADHK, IHI, inflasi)…",
+            label_visibility="collapsed",
+            key="kamus_search",
+        )
+
+    kata_kunci = cari_kamus.strip().lower()
+    kamus_view = [
+        k
+        for k in KAMUS_ITEMS
+        if (kat_kamus == "Semua" or k["kategori"] == kat_kamus)
+        and (
+            not kata_kunci
+            or kata_kunci
+            in (k["istilah"] + " " + k["arti"] + " " + k["naik"] + " " + k["turun"] + " " + k["contoh"]).lower()
+        )
+    ]
+
+    if not kamus_view:
+        st.info("Istilah yang dicari tidak ditemukan. Coba kata kunci lain atau pilih kategori Semua.")
+        return
+
+    with st.grid(2, gap="small"):
+        for item in kamus_view:
+            with st.container(border=True, height="stretch"):
+                st.markdown(f"**{item['istilah']}**")
+                st.markdown(f":{item['badge_color']}-badge[{item['kategori']}]")
+                st.markdown(item["arti"])
+                st.markdown(
+                    f"- **Jika naik (+):** {item['naik']}\n"
+                    f"- **Jika turun (−):** {item['turun']}"
+                )
+                st.space("stretch")
+                st.caption(f"Contoh: {item['contoh']}")
+
+
+def _render_cara_baca_section() -> None:
+    """Merender bagian Cara baca & diagnosis cepat."""
+    st.subheader("Studi kasus mini — baca 1 sektor dalam 30 detik", anchor=False)
+    st.caption(
+        "Contoh nyata cara membedakan kenaikan nilai rupiah (nominal) dengan kenaikan produksi barang (riil) pada satu sektor."
+    )
+
+    with st.container(border=True):
+        st.markdown("**:material/agriculture: Contoh: Sektor Pertanian, Kehutanan, dan Perikanan**")
+        left_col, right_col = st.columns([1.05, 1.35], gap="medium")
+
+        with left_col:
+            with st.grid(3, gap="small"):
+                st.metric(
+                    label="ADHB (nominal)",
+                    value="+6,08%",
+                    delta="Harga berlaku",
+                    delta_color="off",
+                    border=True,
+                )
+                st.metric(
+                    label="ADHK (riil)",
+                    value="+1,07%",
+                    delta="Volume produksi",
+                    delta_color="normal",
+                    border=True,
+                )
+                st.metric(
+                    label="Inflasi IHI",
+                    value="+4,96%",
+                    delta="Kenaikan harga",
+                    delta_color="inverse",
+                    border=True,
+                )
+            st.caption(
+                "Catatan rumus cepat: (1 + 1,07%) × (1 + 4,96%) − 1 ≈ +6,08%. "
+                "Artinya kenaikan ADHB hampir selalu merupakan gabungan pertumbuhan volume (ADHK) dan inflasi harga (IHI)."
+            )
+
+        with right_col:
+            st.markdown(":orange-badge[Kesimpulan bahasa awam]")
+            st.markdown(
+                "> **\"Nilai rupiah sektor pertanian naik sekitar 6%, tetapi produksi barang/hasil panennya "
+                "sebenarnya hanya naik sekitar 1%; sisanya hampir 5% terjadi karena harga komoditas yang naik.\"**"
+            )
+            st.markdown(
+                "- **Jangan hanya melihat ADHB:** angka +6,08% terkesan tinggi, padahal output fisiknya tumbuh tipis (+1,07%).\n"
+                "- **Cek sisi harga (IHI +4,96%):** jika kenaikan harga beras/pangan mendominasi, konsumen menanggung beban inflasi.\n"
+                "- **Langkah lanjutan:** buka halaman detail sektor untuk mengecek subsektor mana yang melambat dan apakah biaya input ikut naik."
+            )
+
+    st.space("small")
+    st.subheader("Matriks 4 kondisi ekonomi (diagnosis cepat)", anchor=False)
+    st.caption(
+        "Cocokkan arah pertumbuhan riil (YoY ADHK) dengan laju harga (Inflasi IHI) untuk membaca kondisi sektor secara instan."
+    )
+
+    with st.grid(2, gap="small"):
+        for item in DIAGNOSIS_QUADRANT:
+            with st.container(border=True, height="stretch"):
+                st.markdown(f"**{item['judul']}**")
+                st.markdown(item["badge"])
+                st.markdown(f"- **Ciri utama:** {item['ciri']}")
+                st.markdown(f"- **Artinya:** {item['makna']}")
+                st.space("stretch")
+                st.caption(f"Fokus tindak lanjut: {item['aksi']}")
+
+    st.space("small")
+    st.subheader("Kapan pakai ADHB vs ADHK?", anchor=False)
+    st.caption("Ringkasan praktis memilih dasar harga yang tepat agar analisis laporan atau skripsi tidak keliru.")
+
+    df_cheat = pd.DataFrame(ADHB_VS_ADHK_ROWS)
+    st.table(
+        df_cheat,
+        border="horizontal",
+        alt="Tabel ringkasan kapan menggunakan PDRB ADHB dibanding ADHK berdasarkan tujuan analisis ekonomi.",
+    )
+
 
 def _render_alur_singkat() -> None:
     """Menampilkan kartu ringkasan 3 langkah singkat menggunakan aplikasi."""
@@ -123,12 +343,64 @@ def _render_alur_singkat() -> None:
             )
 
 
+def _render_metodologi_section() -> None:
+    """Merender bagian Metodologi BPS, tahun dasar, status angka, dan alur aplikasi."""
+    st.subheader("6 metode penghitungan ADHB & ADHK BPS", anchor=False)
+    st.caption(
+        "BPS menyesuaikan metode penghitungan nilai tambah tiap sektor tergantung ketersediaan data produksi, harga, dan indikator aktivitas."
+    )
+
+    df_metode = pd.DataFrame(METODE_BPS_ROWS)
+    st.table(
+        df_metode,
+        border="horizontal",
+        alt="Tabel enam metode penghitungan PDRB ADHB dan ADHK menurut BPS beserta cara kerja singkat dan waktu penggunaannya.",
+    )
+
+    st.space("small")
+    st.subheader("Tahun dasar (2010) & status angka publikasi BPS", anchor=False)
+
+    with st.grid(2, gap="small"):
+        with st.container(border=True, height="stretch"):
+            st.markdown("**:material/calendar_month: Mengapa memakai tahun dasar 2010?**")
+            st.markdown(":primary-badge[Tahun dasar 2010 = 100]")
+            st.markdown(
+                "Seluruh angka **ADHK** dihitung dengan mengunci harga barang dan jasa pada level tahun **2010**. "
+                "Karena faktor harga dibuat tetap, naik-turunnya ADHK dari tahun ke tahun murni mencerminkan "
+                "perubahan volume produksi nyata."
+            )
+            st.markdown(
+                "- **IHI = 100 pada 2010:** jika IHI suatu sektor mencapai 160 pada tahun berjalan, berarti "
+                "rata-rata tingkat harganya sekitar 1,6 kali lipat dibanding 2010.\n"
+                "- **Konsistensi perbandingan:** memakai satu tahun dasar yang sama membuat pertumbuhan antarwilayah "
+                "dan antartahun dapat dibandingkan secara adil."
+            )
+
+        with st.container(border=True, height="stretch"):
+            st.markdown("**:material/verified: Arti tanda status angka BPS**")
+            st.markdown(
+                "Publikasi resmi PDRB BPS mencantumkan tanda bintang pada tahun-tahun terbaru untuk menunjukkan "
+                "tingkat kelengkapan data sumber:"
+            )
+            st.markdown(
+                "- :green-badge[Tetap] **Angka tetap (tanpa bintang):** seluruh data survei, laporan perusahaan, "
+                "dan realisasi APBD/APBN sudah lengkap dan final.\n"
+                "- :orange-badge[* Sementara] **Angka sementara (1 bintang):** revisi tahap awal; sebagian besar data "
+                "sudah masuk tetapi masih dapat diperbarui pada rilis tahun berikutnya.\n"
+                "- :red-badge[** Sangat sementara] **Angka sangat sementara (2 bintang):** rilis paling mutakhir berbasis "
+                "indikator dini & estimasi; paling mungkin mengalami koreksi saat data final tersedia."
+            )
+
+    st.space("small")
+    _render_alur_singkat()
+
+
 def render_panduan(ctx: AppContext) -> None:
-    """Merender halaman Panduan & kamus istilah PDRB."""
+    """Merender halaman Pusat panduan & literasi PDRB."""
     _ = ctx
 
     with st.container(horizontal=True, vertical_alignment="bottom"):
-        st.title("Panduan & kamus istilah PDRB", icon=":material/menu_book:", anchor=False)
+        st.title("Pusat panduan & literasi PDRB", icon=":material/menu_book:", anchor=False)
         if st.button(
             "Mulai lihat Kategori sektor",
             type="primary",
@@ -139,51 +411,23 @@ def render_panduan(ctx: AppContext) -> None:
             st.rerun()
 
     st.caption(
-        "Ringkasan istilah ekonomi yang digunakan di aplikasi ini dalam bahasa sehari-hari agar mudah dibaca siapa saja."
+        "Panduan praktis membaca angka PDRB, mendiagnosis kondisi sektor ekonomi, dan memahami metodologi resmi BPS dalam bahasa sehari-hari."
     )
 
-    with st.container(horizontal=True, vertical_alignment="center"):
-        kat_kamus = st.segmented_control(
-            "Filter kategori kamus",
-            options=["Semua", "Nilai & Pertumbuhan", "Harga & Kontribusi", "Struktur & Peringatan"],
-            default="Semua",
-            required=True,
-            label_visibility="collapsed",
-            key="kamus_filter_kat",
-        )
-        cari_kamus = st.text_input(
-            "Cari istilah",
-            placeholder="Cari istilah (mis. YoY, ADHK, IHI, inflasi)…",
-            label_visibility="collapsed",
-            key="kamus_search",
-        )
-
-    kata_kunci = cari_kamus.strip().lower()
-    kamus_view = [
-        k
-        for k in KAMUS_ITEMS
-        if (kat_kamus == "Semua" or k["kategori"] == kat_kamus)
-        and (
-            not kata_kunci
-            or kata_kunci in (k["istilah"] + " " + k["arti"] + " " + k["naik"] + " " + k["turun"]).lower()
-        )
-    ]
-
-    if not kamus_view:
-        st.info("Istilah yang dicari tidak ditemukan.")
-    else:
-        with st.grid(2, gap="small"):
-            for item in kamus_view:
-                with st.container(border=True, height="stretch"):
-                    st.markdown(f"**{item['istilah']}**")
-                    st.markdown(f":{item['badge_color']}-badge[{item['kategori']}]")
-                    st.markdown(item["arti"])
-                    st.markdown(
-                        f"- **Jika naik (+):** {item['naik']}\n"
-                        f"- **Jika turun (−):** {item['turun']}"
-                    )
-                    st.space("stretch")
-                    st.caption(f"Contoh: {item['contoh']}")
+    tab_panduan = st.segmented_control(
+        "Bagian panduan PDRB",
+        options=["Kamus istilah", "Cara baca & diagnosis", "Metodologi BPS & alur app"],
+        default="Kamus istilah",
+        required=True,
+        label_visibility="collapsed",
+        key="panduan_section_nav",
+    )
 
     st.space("small")
-    _render_alur_singkat()
+
+    if tab_panduan == "Kamus istilah":
+        _render_kamus_section()
+    elif tab_panduan == "Cara baca & diagnosis":
+        _render_cara_baca_section()
+    else:
+        _render_metodologi_section()

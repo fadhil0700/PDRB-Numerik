@@ -143,9 +143,74 @@ def inject_glass_theme() -> None:
     border-bottom: 1px solid var(--glass-border-subtle) !important;
 }}
 
-/* 3. Animasi masuk halus konten utama */
+/* 3. Ruang atas agar judul halaman tidak terpotong & animasi masuk halus */
 [data-testid="stMainBlockContainer"] {{
+    padding-top: 3.6rem !important;
     animation: glassFadeIn 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}}
+
+/* 3b. Hierarki tipografi proporsional (Plus Jakarta Sans + JetBrains Mono) */
+[data-testid="stMainBlockContainer"] h1 {{
+    font-size: clamp(1.65rem, 2.2vw, 2.05rem) !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.028em !important;
+    line-height: 1.2 !important;
+    margin-top: 0 !important;
+    padding-top: 0.15rem !important;
+}}
+
+[data-testid="stMainBlockContainer"] h2 {{
+    font-size: 1.28rem !important;
+    font-weight: 650 !important;
+    letter-spacing: -0.018em !important;
+    line-height: 1.3 !important;
+}}
+
+[data-testid="stMainBlockContainer"] h3 {{
+    font-size: 1.04rem !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.01em !important;
+    line-height: 1.35 !important;
+}}
+
+[data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"] li {{
+    font-size: 0.92rem;
+    line-height: 1.6;
+}}
+
+[data-testid="stCaptionContainer"],
+[data-testid="stCaptionContainer"] p {{
+    font-size: 0.81rem !important;
+    line-height: 1.48 !important;
+    opacity: 0.78;
+}}
+
+[data-testid="stMetricLabel"],
+[data-testid="stMetricLabel"] p {{
+    font-size: 0.80rem !important;
+    font-weight: 500 !important;
+    opacity: 0.82;
+}}
+
+[data-testid="stMetricValue"],
+[data-testid="stMetricValue"] > div {{
+    font-size: 1.52rem !important;
+    font-weight: 700 !important;
+    font-variant-numeric: tabular-nums !important;
+    letter-spacing: -0.02em !important;
+    line-height: 1.2 !important;
+}}
+
+[data-testid="stMetricDelta"] {{
+    font-variant-numeric: tabular-nums !important;
+}}
+
+[data-testid="stSidebar"] h3 {{
+    font-size: 1.12rem !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em !important;
+    line-height: 1.28 !important;
 }}
 
 /* 4. Sidebar bergaya panel Liquid Glass iOS */
@@ -194,6 +259,34 @@ def inject_glass_theme() -> None:
         inset 0 1.5px 0 var(--glass-specular-top),
         inset 0 -1px 0 var(--glass-specular-bottom) !important;
     transform: translateY(-3px);
+}}
+
+/* 5b. Hapus latar hitam solid pada sparkline st.metric agar menyatu transparan di atas kaca */
+[data-testid="stMetricChart"] {{
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+}}
+
+[data-testid="stMetricChart"] > div,
+[data-testid="stMetricChart"] .vega-embed,
+[data-testid="stMetricChart"] svg,
+[data-testid="stMetricChart"] canvas {{
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+}}
+
+[data-testid="stMetricChart"] svg rect.background,
+[data-testid="stMetricChart"] svg path.background {{
+    fill: transparent !important;
+    stroke: transparent !important;
+}}
+
+[data-testid="stMetricChart"] .marks rect:first-child {{
+    fill: transparent !important;
 }}
 
 /* 6. Tombol kapsul Liquid Glass */

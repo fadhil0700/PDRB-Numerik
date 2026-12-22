@@ -1,16 +1,49 @@
 """
 Komponen Visualisasi Sederhana & Konsisten berbasis Apache ECharts 6.1 (st.echarts_chart).
-- Seluruh grafik menggunakan satu mesin (ECharts) agar selaras dengan tema light/dark.
+- Seluruh grafik menggunakan satu mesin (ECharts) agar selaras dengan tema light/dark dan kartu Liquid Glass.
 - Data dikirim melalui dataset.source (DataFrame -> Arrow) sesuai praktik terbaik Streamlit 1.68.
 - Seluruh grafik dilengkapi parameter alt= yang informatif untuk aksesibilitas.
 """
 
 from __future__ import annotations
 
+from typing import Any
+
 import pandas as pd
 import streamlit as st
 
 from utils.pdrb_engine import SATUAN_SINGKAT, faktor_konversi
+
+_FROSTED_TOOLTIP_STYLE: dict[str, Any] = {
+    "backgroundColor": "rgba(10, 18, 30, 0.88)",
+    "borderColor": "rgba(255, 255, 255, 0.20)",
+    "borderWidth": 1,
+    "textStyle": {"color": "#f1f5f9", "fontSize": 12},
+    "extraCssText": "backdrop-filter: blur(12px); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);",
+}
+
+_SUBTLE_SPLIT_LINE: dict[str, Any] = {
+    "show": True,
+    "lineStyle": {"type": "dashed", "opacity": 0.22},
+}
+
+_CLEAN_AXIS_CHROME: dict[str, Any] = {
+    "axisLine": {"show": False},
+    "axisTick": {"show": False},
+}
+
+_LEGEND_TOP: dict[str, Any] = {
+    "top": 2,
+    "itemGap": 18,
+    "itemWidth": 12,
+    "itemHeight": 10,
+    "icon": "roundRect",
+}
+
+
+def _frosted_tooltip(**kwargs: Any) -> dict[str, Any]:
+    """Bangun konfigurasi tooltip gelap bergaya frosted glass yang konsisten."""
+    return {**_FROSTED_TOOLTIP_STYLE, **kwargs}
 
 
 def render_tren_adhb_adhk(
@@ -25,7 +58,7 @@ def render_tren_adhb_adhk(
     adhk_col: str = "adhk",
     height: int = 310,
 ) -> None:
-    """Diagram tren sederhana ADHB vs ADHK per tahun (bar + garis)."""
+    """Diagram tren ADHB vs ADHK per tahun dengan batang membulat yang seragam."""
     if df.empty:
         st.caption("Belum ada data untuk ditampilkan pada grafik tren.")
         return
@@ -34,29 +67,55 @@ def render_tren_adhb_adhk(
     faktor = faktor_konversi(satuan_input, satuan_tampilan)
     sat_short = SATUAN_SINGKAT.get(satuan_tampilan, satuan_tampilan)
 
+    col_b = f"ADHB ({sat_short})"
+    col_k = f"ADHK ({sat_short})"
     plot_df = pd.DataFrame(
         {
             "Tahun": s["tahun"].astype(str),
-            f"ADHB ({sat_short})": (s[adhb_col].astype(float) * faktor).round(desimal),
-            f"ADHK ({sat_short})": (s[adhk_col].astype(float) * faktor).round(desimal),
+            col_b: (s[adhb_col].astype(float) * faktor).round(desimal),
+            col_k: (s[adhk_col].astype(float) * faktor).round(desimal),
         }
     )
 
-    col_b = f"ADHB ({sat_short})"
-    col_k = f"ADHK ({sat_short})"
     fmt_num = f"%,.{desimal}f"
+    bar_style = {"borderRadius": [8, 8, 0, 0]}
 
     spec = {
         "backgroundColor": "transparent",
-        "tooltip": {"trigger": "axis", "valueFormatter": fmt_num},
-        "legend": {"top": 0},
-        "grid": {"left": "4%", "right": "3%", "top": 42, "bottom": 28, "containLabel": True},
+        "tooltip": _frosted_tooltip(
+            trigger="axis",
+            axisPointer={"type": "shadow"},
+            valueFormatter=fmt_num,
+        ),
+        "legend": _LEGEND_TOP,
+        "grid": {"left": "3%", "right": "3%", "top": 46, "bottom": 24, "containLabel": True},
         "dataset": {"source": plot_df},
-        "xAxis": {"type": "category"},
-        "yAxis": {"type": "value", "name": sat_short, "axisLabel": {"formatter": "compact"}},
+        "xAxis": {"type": "category", **_CLEAN_AXIS_CHROME},
+        "yAxis": {
+            "type": "value",
+            "name": sat_short,
+            "nameGap": 12,
+            **_CLEAN_AXIS_CHROME,
+            "splitLine": _SUBTLE_SPLIT_LINE,
+            "axisLabel": {"formatter": "compact"},
+        },
         "series": [
-            {"type": "bar", "name": col_b, "encode": {"x": "Tahun", "y": col_b}},
-            {"type": "bar", "name": col_k, "encode": {"x": "Tahun", "y": col_k}},
+            {
+                "type": "bar",
+                "name": col_b,
+                "barMaxWidth": 36,
+                "barGap": "20%",
+                "itemStyle": bar_style,
+                "encode": {"x": "Tahun", "y": col_b},
+            },
+            {
+                "type": "bar",
+                "name": col_k,
+                "barMaxWidth": 36,
+                "barGap": "20%",
+                "itemStyle": bar_style,
+                "encode": {"x": "Tahun", "y": col_k},
+            },
         ],
     }
 
@@ -75,48 +134,93 @@ def render_yoy_dan_ihi(
     key: str,
     height: int = 310,
 ) -> None:
-    """Diagram pertumbuhan riil YoY ADHK (%) dibandingkan inflasi implisit IHI (%)."""
+    """Diagram batang berkelompok pertumbuhan riil YoY ADHK (%) vs inflasi implisit IHI (%)."""
     s = df.sort_values("tahun").dropna(subset=["yoy_adhk_pct"]).copy()
     if s.empty:
         st.caption("Dibutuhkan minimal 2 tahun berurutan untuk menampilkan grafik pertumbuhan YoY.")
         return
 
-    plot_df = pd.DataFrame(
-        {
-            "Tahun": s["tahun"].astype(str),
-            "Pertumbuhan Riil YoY (%)": s["yoy_adhk_pct"].astype(float).round(2),
-            "Inflasi Implisit IHI (%)": s["laju_ihi_pct"].astype(float).round(2)
-            if "laju_ihi_pct" in s.columns
-            else pd.Series([None] * len(s)),
-        }
-    )
+    col_yoy = "Pertumbuhan Riil YoY (%)"
+    col_ihi = "Inflasi Implisit IHI (%)"
 
-    series = [
+    has_ihi = "laju_ihi_pct" in s.columns and s["laju_ihi_pct"].notna().any()
+    plot_dict: dict[str, Any] = {
+        "Tahun": s["tahun"].astype(str),
+        col_yoy: s["yoy_adhk_pct"].astype(float).round(2),
+    }
+    if has_ihi:
+        plot_dict[col_ihi] = s["laju_ihi_pct"].astype(float).round(2)
+
+    plot_df = pd.DataFrame(plot_dict)
+
+    val_cols = [col_yoy, col_ihi] if has_ihi else [col_yoy]
+    all_vals = pd.concat([plot_df[c].dropna() for c in val_cols], ignore_index=True)
+    v_max = float(all_vals.max()) if not all_vals.empty else 5.0
+    v_min = float(all_vals.min()) if not all_vals.empty else 0.0
+    span = max(abs(v_max - min(0.0, v_min)), 1.0)
+    y_max = round(max(v_max, 0.0) + max(span * 0.28, 1.2), 1)
+    y_min = round(v_min - max(span * 0.22, 1.0), 1) if v_min < 0 else 0
+
+    bar_style = {"borderRadius": [8, 8, 0, 0]}
+    series: list[dict[str, Any]] = [
         {
             "type": "bar",
-            "name": "Pertumbuhan Riil YoY (%)",
-            "encode": {"x": "Tahun", "y": "Pertumbuhan Riil YoY (%)"},
-            "label": {"show": True, "position": "top", "formatter": "{@Pertumbuhan Riil YoY (%)}%"},
+            "name": col_yoy,
+            "barMaxWidth": 34,
+            "barGap": "22%",
+            "itemStyle": bar_style,
+            "encode": {"x": "Tahun", "y": col_yoy},
+            "label": {
+                "show": True,
+                "position": "top",
+                "distance": 6,
+                "fontSize": 11,
+                "fontWeight": 600,
+                "formatter": f"{{@{col_yoy}}}%",
+            },
         }
     ]
-    if plot_df["Inflasi Implisit IHI (%)"].notna().any():
+    if has_ihi:
         series.append(
             {
-                "type": "line",
-                "name": "Inflasi Implisit IHI (%)",
-                "encode": {"x": "Tahun", "y": "Inflasi Implisit IHI (%)"},
-                "symbolSize": 7,
+                "type": "bar",
+                "name": col_ihi,
+                "barMaxWidth": 34,
+                "barGap": "22%",
+                "itemStyle": bar_style,
+                "encode": {"x": "Tahun", "y": col_ihi},
+                "label": {
+                    "show": True,
+                    "position": "top",
+                    "distance": 6,
+                    "fontSize": 11,
+                    "fontWeight": 600,
+                    "formatter": f"{{@{col_ihi}}}%",
+                },
             }
         )
 
     spec = {
         "backgroundColor": "transparent",
-        "tooltip": {"trigger": "axis", "valueFormatter": "%.2f%%"},
-        "legend": {"top": 0},
-        "grid": {"left": "4%", "right": "3%", "top": 42, "bottom": 28, "containLabel": True},
+        "tooltip": _frosted_tooltip(
+            trigger="axis",
+            axisPointer={"type": "shadow"},
+            valueFormatter="%.2f%%",
+        ),
+        "legend": _LEGEND_TOP,
+        "grid": {"left": "3%", "right": "3%", "top": 48, "bottom": 24, "containLabel": True},
         "dataset": {"source": plot_df},
-        "xAxis": {"type": "category"},
-        "yAxis": {"type": "value", "name": "%", "axisLabel": {"formatter": "{value}%"}},
+        "xAxis": {"type": "category", **_CLEAN_AXIS_CHROME},
+        "yAxis": {
+            "type": "value",
+            "name": "%",
+            "nameGap": 12,
+            "min": y_min,
+            "max": y_max,
+            **_CLEAN_AXIS_CHROME,
+            "splitLine": _SUBTLE_SPLIT_LINE,
+            "axisLabel": {"formatter": "{value}%"},
+        },
         "series": series,
     }
 
@@ -124,7 +228,7 @@ def render_yoy_dan_ihi(
         spec,
         height=height,
         key=key,
-        alt=f"Laju pertumbuhan riil YoY ADHK dan inflasi implisit IHI untuk {judul_entitas}",
+        alt=f"Perbandingan laju pertumbuhan riil YoY ADHK dan inflasi implisit IHI untuk {judul_entitas}",
     )
 
 
@@ -140,7 +244,7 @@ def render_bar_horizontal(
     is_pct: bool = False,
     max_label_len: int = 34,
 ) -> None:
-    """Diagram batang horizontal sederhana untuk peringkat sektor atau subsektor."""
+    """Diagram batang horizontal membulat untuk peringkat sektor atau subsektor."""
     s = df.dropna(subset=[value_col]).copy()
     if s.empty:
         st.caption("Tidak ada nilai yang tersedia untuk grafik ini.")
@@ -163,22 +267,33 @@ def render_bar_horizontal(
 
     spec = {
         "backgroundColor": "transparent",
-        "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}, "valueFormatter": fmt_tip},
-        "grid": {"left": "3%", "right": "8%", "top": 18, "bottom": 26, "containLabel": True},
+        "tooltip": _frosted_tooltip(
+            trigger="axis",
+            axisPointer={"type": "shadow"},
+            valueFormatter=fmt_tip,
+        ),
+        "grid": {"left": "2%", "right": "11%", "top": 14, "bottom": 22, "containLabel": True},
         "dataset": {"source": plot_df},
         "xAxis": {
             "type": "value",
+            **_CLEAN_AXIS_CHROME,
+            "splitLine": _SUBTLE_SPLIT_LINE,
             "axisLabel": {"formatter": "{value}%" if is_pct else "compact"},
         },
-        "yAxis": {"type": "category"},
+        "yAxis": {"type": "category", **_CLEAN_AXIS_CHROME},
         "series": [
             {
                 "type": "bar",
                 "name": value_label,
+                "barMaxWidth": 36,
+                "itemStyle": {"borderRadius": [0, 8, 8, 0]},
                 "encode": {"x": value_label, "y": "Kategori"},
                 "label": {
                     "show": True,
                     "position": "right",
+                    "distance": 6,
+                    "fontSize": 11,
+                    "fontWeight": 500,
                     "formatter": f"{{@{value_label}}}%" if is_pct else f"{{@{value_label}}}",
                 },
             }
@@ -198,7 +313,7 @@ def render_donut_pangsa(
     top_n: int = 6,
     height: int = 310,
 ) -> None:
-    """Diagram donat sederhana untuk struktur pangsa subsektor atau kelompok makro."""
+    """Diagram donat cincin bersegmen untuk struktur pangsa subsektor atau kelompok makro."""
     s = df.dropna(subset=[value_col]).copy()
     s = s[s[value_col] > 0].sort_values(value_col, ascending=False)
     if s.empty:
@@ -223,22 +338,219 @@ def render_donut_pangsa(
 
     spec = {
         "backgroundColor": "transparent",
-        "tooltip": {"trigger": "item", "formatter": "{b}: {c}% ({d}%)"},
-        "legend": {"bottom": 0, "type": "scroll"},
+        "tooltip": _frosted_tooltip(
+            trigger="item",
+            formatter="{b}: {c}% ({d}%)",
+        ),
+        "legend": {
+            "bottom": 0,
+            "type": "scroll",
+            "itemGap": 14,
+            "itemWidth": 11,
+            "itemHeight": 10,
+            "icon": "circle",
+        },
         "dataset": {"source": plot_df},
         "series": [
             {
                 "type": "pie",
-                "radius": ["40%", "62%"],
-                "center": ["50%", "42%"],
+                "radius": ["44%", "68%"],
+                "center": ["50%", "43%"],
+                "padAngle": 2,
+                "itemStyle": {
+                    "borderRadius": 6,
+                    "borderWidth": 2,
+                    "borderColor": "transparent",
+                },
                 "encode": {"itemName": "Komponen", "value": "Pangsa (%)"},
-                "label": {"formatter": "{d}%", "overflow": "none"},
-                "labelLine": {"length": 10, "length2": 8},
+                "label": {"formatter": "{d}%", "overflow": "none", "fontSize": 11, "fontWeight": 600},
+                "labelLine": {"length": 10, "length2": 8, "smooth": True},
             }
         ],
     }
 
     st.echarts_chart(spec, height=height, key=key, alt=alt_text)
+
+
+def render_kuadran_sektor(
+    sek_df: pd.DataFrame,
+    *,
+    tahun_fokus: int,
+    judul_entitas: str,
+    key: str,
+    height: int = 380,
+) -> dict[str, Any] | None:
+    """Peta kuadran kinerja sektor (Pangsa ADHB % vs Pertumbuhan Riil YoY %) dengan 4 tipologi."""
+    s = sek_df.dropna(subset=["pangsa_adhb_pct", "yoy_adhk_pct"]).copy()
+    if s.empty:
+        st.caption(
+            "Dibutuhkan minimal 2 tahun berurutan untuk menampilkan peta kuadran pertumbuhan vs pangsa sektor."
+        )
+        return None
+
+    avg_pangsa = round(float(s["pangsa_adhb_pct"].mean()), 2)
+    avg_yoy = round(float(s["yoy_adhk_pct"].mean()), 2)
+
+    def _klasifikasi(row: pd.Series) -> str:
+        hi_share = float(row["pangsa_adhb_pct"]) >= avg_pangsa
+        hi_growth = float(row["yoy_adhk_pct"]) >= avg_yoy
+        if hi_share and hi_growth:
+            return "Unggulan"
+        if (not hi_share) and hi_growth:
+            return "Potensial"
+        if hi_share and (not hi_growth):
+            return "Mapan"
+        return "Perlu Perhatian"
+
+    s["Kuadran"] = s.apply(_klasifikasi, axis=1)
+
+    plot_df = pd.DataFrame(
+        {
+            "Kode": s["kode_sektor"].astype(str),
+            "Sektor": s["nama_sektor"].astype(str),
+            "Pangsa ADHB (%)": s["pangsa_adhb_pct"].astype(float).round(2),
+            "Pertumbuhan YoY (%)": s["yoy_adhk_pct"].astype(float).round(2),
+            "Kuadran": s["Kuadran"],
+        }
+    ).reset_index(drop=True)
+
+    kuadran_meta = [
+        ("Unggulan", "#10B981", "rgba(16, 185, 129, 0.55)"),
+        ("Potensial", "#38BDF8", "rgba(56, 189, 248, 0.55)"),
+        ("Mapan", "#F59E0B", "rgba(245, 158, 11, 0.55)"),
+        ("Perlu Perhatian", "#F43F5E", "rgba(244, 63, 94, 0.55)"),
+    ]
+
+    datasets: list[dict[str, Any]] = [{"source": plot_df}]
+    series: list[dict[str, Any]] = []
+    kuadran_codes: dict[str, list[str]] = {}
+
+    mark_line_spec: dict[str, Any] = {
+        "silent": True,
+        "symbol": ["none", "none"],
+        "lineStyle": {"type": "dashed", "width": 1.4, "color": "#94a3b8", "opacity": 0.65},
+        "label": {"fontSize": 11, "fontWeight": 500},
+        "data": [
+            {"xAxis": avg_pangsa, "label": {"formatter": f"Rata-rata pangsa {avg_pangsa:.2f}%", "position": "insideEndTop"}},
+            {"yAxis": avg_yoy, "label": {"formatter": f"Rata-rata YoY {avg_yoy:.2f}%", "position": "insideEndTop"}},
+        ],
+    }
+
+    mark_line_attached = False
+    for idx, (q_name, color_hex, glow_rgba) in enumerate(kuadran_meta, start=1):
+        codes = (
+            plot_df.loc[plot_df["Kuadran"] == q_name]
+            .sort_values("Pangsa ADHB (%)", ascending=False)["Kode"]
+            .tolist()
+        )
+        kuadran_codes[q_name] = codes
+        datasets.append(
+            {
+                "transform": {
+                    "type": "filter",
+                    "config": {"dimension": "Kuadran", "=": q_name},
+                }
+            }
+        )
+        s_item: dict[str, Any] = {
+            "type": "scatter",
+            "name": q_name,
+            "datasetIndex": idx,
+            "symbolSize": 16,
+            "encode": {
+                "x": "Pangsa ADHB (%)",
+                "y": "Pertumbuhan YoY (%)",
+            },
+            "itemStyle": {
+                "color": color_hex,
+                "shadowBlur": 14,
+                "shadowColor": glow_rgba,
+                "borderColor": "rgba(255, 255, 255, 0.70)",
+                "borderWidth": 1.5,
+            },
+            "emphasis": {
+                "scale": 1.35,
+            },
+            "label": {
+                "show": True,
+                "position": "top",
+                "distance": 6,
+                "formatter": "{@Kode}",
+                "fontSize": 11,
+                "fontWeight": 700,
+            },
+        }
+        if not mark_line_attached and codes:
+            s_item["markLine"] = mark_line_spec
+            mark_line_attached = True
+        series.append(s_item)
+
+    if not mark_line_attached and series:
+        series[0]["markLine"] = mark_line_spec
+
+    x_max = round(max(float(plot_df["Pangsa ADHB (%)"].max()), avg_pangsa) * 1.15 + 1.0, 1)
+    y_max_raw = float(plot_df["Pertumbuhan YoY (%)"].max())
+    y_min_raw = float(plot_df["Pertumbuhan YoY (%)"].min())
+    y_span = max(y_max_raw - y_min_raw, 2.0)
+    y_max = round(y_max_raw + max(y_span * 0.22, 1.0), 1)
+    y_min = round(y_min_raw - max(y_span * 0.18, 0.8), 1)
+
+    spec = {
+        "backgroundColor": "transparent",
+        "tooltip": _frosted_tooltip(
+            trigger="item",
+            formatter=(
+                "<b>{@Kode} · {@Sektor}</b><br/>"
+                "Kuadran: {@Kuadran}<br/>"
+                "Pangsa ADHB: {@Pangsa ADHB (%)}%<br/>"
+                "Pertumbuhan YoY: {@Pertumbuhan YoY (%)}%"
+            ),
+        ),
+        "legend": {
+            **_LEGEND_TOP,
+            "icon": "circle",
+        },
+        "grid": {"left": "4%", "right": "5%", "top": 50, "bottom": 36, "containLabel": True},
+        "dataset": datasets,
+        "xAxis": {
+            "type": "value",
+            "name": "Pangsa ADHB (%)",
+            "nameLocation": "middle",
+            "nameGap": 26,
+            "min": 0,
+            "max": x_max,
+            **_CLEAN_AXIS_CHROME,
+            "splitLine": _SUBTLE_SPLIT_LINE,
+            "axisLabel": {"formatter": "{value}%"},
+        },
+        "yAxis": {
+            "type": "value",
+            "name": "YoY ADHK (%)",
+            "nameGap": 12,
+            "min": y_min,
+            "max": y_max,
+            **_CLEAN_AXIS_CHROME,
+            "splitLine": _SUBTLE_SPLIT_LINE,
+            "axisLabel": {"formatter": "{value}%"},
+        },
+        "series": series,
+    }
+
+    st.echarts_chart(
+        spec,
+        height=height,
+        key=key,
+        alt=(
+            f"Peta kuadran kinerja sektor {judul_entitas} tahun {tahun_fokus} "
+            f"memetakan pangsa ADHB terhadap pertumbuhan riil YoY"
+        ),
+    )
+
+    return {
+        "avg_pangsa": avg_pangsa,
+        "avg_yoy": avg_yoy,
+        "kuadran": kuadran_codes,
+    }
 
 
 def render_komparasi_riwayat(
@@ -268,17 +580,44 @@ def render_komparasi_riwayat(
     merged["Tahun"] = merged["tahun"].astype(str)
     plot_df = merged[["Tahun", label_a, label_b]].reset_index(drop=True)
 
+    bar_style = {"borderRadius": [8, 8, 0, 0]}
+
     spec = {
         "backgroundColor": "transparent",
-        "tooltip": {"trigger": "axis", "valueFormatter": f"%,.{desimal}f"},
-        "legend": {"top": 0},
-        "grid": {"left": "4%", "right": "3%", "top": 42, "bottom": 28, "containLabel": True},
+        "tooltip": _frosted_tooltip(
+            trigger="axis",
+            axisPointer={"type": "shadow"},
+            valueFormatter=f"%,.{desimal}f",
+        ),
+        "legend": _LEGEND_TOP,
+        "grid": {"left": "3%", "right": "3%", "top": 46, "bottom": 24, "containLabel": True},
         "dataset": {"source": plot_df},
-        "xAxis": {"type": "category"},
-        "yAxis": {"type": "value", "name": sat_short, "axisLabel": {"formatter": "compact"}},
+        "xAxis": {"type": "category", **_CLEAN_AXIS_CHROME},
+        "yAxis": {
+            "type": "value",
+            "name": sat_short,
+            "nameGap": 12,
+            **_CLEAN_AXIS_CHROME,
+            "splitLine": _SUBTLE_SPLIT_LINE,
+            "axisLabel": {"formatter": "compact"},
+        },
         "series": [
-            {"type": "bar", "name": label_a, "encode": {"x": "Tahun", "y": label_a}},
-            {"type": "bar", "name": label_b, "encode": {"x": "Tahun", "y": label_b}},
+            {
+                "type": "bar",
+                "name": label_a,
+                "barMaxWidth": 36,
+                "barGap": "20%",
+                "itemStyle": bar_style,
+                "encode": {"x": "Tahun", "y": label_a},
+            },
+            {
+                "type": "bar",
+                "name": label_b,
+                "barMaxWidth": 36,
+                "barGap": "20%",
+                "itemStyle": bar_style,
+                "encode": {"x": "Tahun", "y": label_b},
+            },
         ],
     }
 
@@ -340,21 +679,48 @@ def render_komparasi_sektor_grouped(
         st.caption("Tidak ada sektor yang dapat dibandingkan.")
         return
 
+    bar_style = {"borderRadius": [8, 8, 0, 0]}
+
     spec = {
         "backgroundColor": "transparent",
-        "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}, "valueFormatter": fmt_tip},
-        "legend": {"top": 0},
-        "grid": {"left": "3%", "right": "3%", "top": 42, "bottom": 62, "containLabel": True},
+        "tooltip": _frosted_tooltip(
+            trigger="axis",
+            axisPointer={"type": "shadow"},
+            valueFormatter=fmt_tip,
+        ),
+        "legend": _LEGEND_TOP,
+        "grid": {"left": "3%", "right": "3%", "top": 46, "bottom": 62, "containLabel": True},
         "dataset": {"source": plot_df},
-        "xAxis": {"type": "category", "axisLabel": {"rotate": 25, "interval": 0}},
+        "xAxis": {
+            "type": "category",
+            **_CLEAN_AXIS_CHROME,
+            "axisLabel": {"rotate": 25, "interval": 0},
+        },
         "yAxis": {
             "type": "value",
             "name": unit_lbl,
+            "nameGap": 12,
+            **_CLEAN_AXIS_CHROME,
+            "splitLine": _SUBTLE_SPLIT_LINE,
             "axisLabel": {"formatter": "{value}%" if is_pct else "compact"},
         },
         "series": [
-            {"type": "bar", "name": label_a, "encode": {"x": "Sektor", "y": label_a}},
-            {"type": "bar", "name": label_b, "encode": {"x": "Sektor", "y": label_b}},
+            {
+                "type": "bar",
+                "name": label_a,
+                "barMaxWidth": 36,
+                "barGap": "18%",
+                "itemStyle": bar_style,
+                "encode": {"x": "Sektor", "y": label_a},
+            },
+            {
+                "type": "bar",
+                "name": label_b,
+                "barMaxWidth": 36,
+                "barGap": "18%",
+                "itemStyle": bar_style,
+                "encode": {"x": "Sektor", "y": label_b},
+            },
         ],
     }
 
