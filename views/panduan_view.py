@@ -2,9 +2,9 @@
 Tampilan Halaman Pusat Panduan & Literasi PDRB.
 
 File ini mengatur:
-- Kamus istilah ekonomi PDRB (9 istilah utama, bisa dicari & difilter).
+- Kamus istilah ekonomi PDRB (9 istilah utama dengan arti mendalam, fungsi, dan contoh nyata, bisa dicari & difilter).
 - Rumus matematika PDRB & derivasi BPS (8 kartu notasi LaTeX lengkap beserta keterangan simbol).
-- Panduan cara baca & diagnosis cepat (studi kasus mini 30 detik, matriks 4 kondisi ekonomi, cheat sheet ADHB vs ADHK).
+- Panduan cara baca & diagnosis cepat (studi kasus mini 30 detik, panduan membaca arah angka naik vs turun, matriks 4 kondisi ekonomi, cheat sheet ADHB vs ADHK).
 - Metodologi penghitungan BPS (6 metode ADHB/ADHK, tahun dasar 2010, status angka * / **) serta alur penggunaan aplikasi.
 """
 
@@ -20,82 +20,287 @@ KAMUS_ITEMS: list[dict[str, str]] = [
         "istilah": "PDRB (Produk Domestik Regional Bruto)",
         "kategori": "Nilai & Pertumbuhan",
         "badge_color": "primary",
-        "arti": "Total nilai tambah seluruh barang dan jasa yang dihasilkan oleh semua lapangan usaha di suatu kabupaten/kota atau provinsi dalam 1 tahun.",
-        "naik": "Skala ekonomi wilayah makin besar; aktivitas produksi, perdagangan, dan jasa makin ramai.",
-        "turun": "Aktivitas ekonomi wilayah mengecil dibanding periode sebelumnya.",
-        "contoh": "Misal PDRB Purwakarta 2023 sebesar Rp 80 Triliun artinya seluruh usaha di Purwakarta menghasilkan nilai tambah Rp 80 Triliun selama 2023.",
+        "arti": (
+            "Total nilai tambah seluruh barang dan jasa yang benar-benar dihasilkan di dalam wilayah suatu kabupaten/kota "
+            "atau provinsi selama satu tahun, terlepas dari siapa pemilik usahanya. Yang dihitung adalah nilai tambah bersih "
+            "dari biaya bahan baku antara—bukan omzet kotor—agar tidak terjadi penghitungan ganda antar-usaha."
+        ),
+        "fungsi": (
+            "Menjawab pertanyaan dasar: \"Seberapa besar ukuran kue ekonomi suatu daerah?\" sekaligus menjadi tolok ukur "
+            "utama untuk membandingkan skala ekonomi antarwilayah dan memantau kemajuannya dari tahun ke tahun."
+        ),
+        "contoh": (
+            "Jika pabrik tekstil membeli benang Rp 60 Miliar lalu menjual kain Rp 100 Miliar, nilai tambah yang masuk ke PDRB "
+            "adalah Rp 40 Miliar. Jika seluruh 17 sektor di Purwakarta dijumlahkan menghasilkan Rp 80 Triliun, itulah total PDRB-nya."
+        ),
     },
     {
         "istilah": "ADHB (Atas Dasar Harga Berlaku)",
         "kategori": "Nilai & Pertumbuhan",
         "badge_color": "blue",
-        "arti": "Nilai PDRB yang dihitung memakai harga barang/jasa pada tahun berjalan. Angka ini masih mengandung pengaruh kenaikan harga (inflasi).",
-        "naik": "Bisa karena produksi benar-benar bertambah, atau karena harga barang/jasa naik, atau keduanya.",
-        "turun": "Nilai transaksi ekonomi menurun akibat produksi turun dan/atau harga jatuh.",
-        "contoh": "Dipakai untuk melihat besaran ekonomi terkini dan menghitung Pangsa (%) tiap sektor.",
+        "arti": (
+            "Nilai PDRB yang dihitung menggunakan harga pasar yang sedang berlaku pada tahun tersebut, sehingga angka ini "
+            "masih mencampur dua hal sekaligus: perubahan jumlah barang/jasa yang diproduksi dan perubahan harganya (inflasi). "
+            "Berbeda dengan ADHK yang mengunci harga di tahun dasar, ADHB menunjukkan nilai transaksi rupiah yang benar-benar "
+            "berputar di masyarakat saat ini."
+        ),
+        "fungsi": (
+            "Menjawab pertanyaan: \"Berapa nilai uang sebenarnya yang dihasilkan daerah tahun ini dan sektor mana yang porsinya "
+            "paling besar?\" BPS memakai ADHB sebagai dasar baku menghitung struktur ekonomi dan Pangsa (%)."
+        ),
+        "contoh": (
+            "Produksi beras tetap 1.000 ton, tetapi harga naik dari Rp 10.000/kg menjadi Rp 12.000/kg. "
+            "Nilai ADHB naik dari Rp 10 Miliar menjadi Rp 12 Miliar (+20%), meskipun jumlah berasnya tidak bertambah."
+        ),
     },
     {
         "istilah": "ADHK (Atas Dasar Harga Konstan)",
         "kategori": "Nilai & Pertumbuhan",
         "badge_color": "green",
-        "arti": "Nilai PDRB yang dihitung memakai harga tetap pada satu tahun dasar (umumnya 2010), sehingga pengaruh inflasi dihilangkan.",
-        "naik": "Jumlah barang dan jasa yang benar-benar diproduksi (volume riil) bertambah — tanda ekonomi tumbuh sehat.",
-        "turun": "Produksi nyata berkurang (ekonomi mengalami kontraksi).",
-        "contoh": "ADHK selalu dipakai BPS sebagai dasar menghitung pertumbuhan ekonomi riil (YoY).",
+        "arti": (
+            "Nilai PDRB yang dihitung dengan mengunci harga semua barang dan jasa pada satu tahun dasar tetap (standar BPS saat ini: "
+            "tahun 2010). Karena faktor kenaikan harga sudah disaring keluar, angka ADHK hanya berubah bila jumlah barang yang "
+            "diproduksi atau layanan yang diberikan benar-benar bertambah atau berkurang."
+        ),
+        "fungsi": (
+            "Menjawab pertanyaan: \"Apakah ekonomi benar-benar memproduksi lebih banyak barang dan jasa, bukan sekadar harga yang "
+            "makin mahal?\" ADHK wajib dipakai untuk mengukur pertumbuhan ekonomi riil (YoY) dan kontribusi pertumbuhan (SoG)."
+        ),
+        "contoh": (
+            "Pada kasus beras 1.000 ton tadi, karena harga dikunci di harga tahun 2010 (misal Rp 6.000/kg), "
+            "ADHK tetap Rp 6 Miliar (tumbuh 0%). ADHK baru naik menjadi Rp 6,6 Miliar (+10%) jika panen nyata naik jadi 1.100 ton."
+        ),
     },
     {
         "istilah": "YoY / Pertumbuhan Riil (%)",
         "kategori": "Nilai & Pertumbuhan",
         "badge_color": "green",
-        "arti": "Persentase perubahan nilai ADHK tahun ini dibanding tahun lalu (Year-on-Year).",
-        "naik": "Ekonomi tumbuh positif (+). Makin tinggi angkanya, makin cepat laju ekspansi produksi.",
-        "turun": "Jika melambat (mis. 5% → 3%) ekonomi tetap tumbuh tapi lebih pelan. Jika negatif (−), berarti ekonomi menyusut/kontraksi.",
-        "contoh": "YoY +5,20% artinya produksi riil tahun ini 5,20% lebih besar dibanding tahun lalu.",
+        "arti": (
+            "Persentase perubahan volume produksi nyata suatu sektor atau seluruh daerah pada tahun ini dibandingkan dengan tahun "
+            "sebelumnya (Year-on-Year). Perhitungannya selalu memakai ADHK—bukan ADHB—supaya lonjakan harga/inflasi tidak "
+            "menipu seolah-olah ekonomi sedang tumbuh pesat padahal produksinya jalan di tempat."
+        ),
+        "fungsi": (
+            "Menjawab pertanyaan: \"Seberapa cepat laju ekspansi atau penyusutan ekonomi tahun ini?\" "
+            "Ini adalah angka utama yang biasa disebut publik dan media sebagai \"laju pertumbuhan ekonomi\"."
+        ),
+        "contoh": (
+            "Jika ADHK tahun 2023 sebesar Rp 50,0 Triliun dan tahun 2024 menjadi Rp 52,6 Triliun, maka pertumbuhan riil YoY "
+            "adalah (52,6 − 50,0) ÷ 50,0 × 100% = +5,20%."
+        ),
     },
     {
         "istilah": "Pangsa / Distribusi (%)",
         "kategori": "Harga & Kontribusi",
         "badge_color": "violet",
-        "arti": "Persentase sumbangan suatu sektor atau subsektor terhadap total PDRB ADHB wilayah (jumlah seluruh sektor = 100%).",
-        "naik": "Peran sektor tersebut makin dominan dalam struktur ekonomi wilayah.",
-        "turun": "Peran sektor mengecil secara relatif (bisa karena sektor lain tumbuh jauh lebih cepat).",
-        "contoh": "Jika Industri Pengolahan berpangsa 55%, artinya lebih dari separuh ekonomi daerah ditopang sektor industri.",
+        "arti": (
+            "Persentase bagian suatu sektor atau subsektor terhadap keseluruhan kue PDRB ADHB suatu daerah pada tahun tertentu. "
+            "Jika pangsa seluruh 17 sektor lapangan usaha dijumlahkan, hasilnya selalu tepat 100%, sehingga langsung terlihat "
+            "tulang punggung ekonomi daerah tersebut."
+        ),
+        "fungsi": (
+            "Menjawab pertanyaan: \"Dari sektor apa saja uang di daerah ini paling banyak berasal, dan apakah struktur ekonominya "
+            "terlalu bergantung pada satu sektor saja?\""
+        ),
+        "contoh": (
+            "Dari total PDRB ADHB Rp 80 Triliun, Industri Pengolahan menyumbang Rp 44 Triliun (pangsa 55%) dan Perdagangan "
+            "Rp 12 Triliun (pangsa 15%). Artinya lebih dari separuh ekonomi daerah ditopang sektor industri."
+        ),
     },
     {
         "istilah": "IHI & Inflasi Implisit (%)",
         "kategori": "Harga & Kontribusi",
         "badge_color": "orange",
-        "arti": "Indeks Harga Implisit (ADHB ÷ ADHK × 100) mengukur rata-rata tingkat harga barang/jasa di suatu sektor; perubahan tahunannya disebut Inflasi Implisit (%).",
-        "naik": "Harga jual/tarif di sektor tersebut naik. Jika Inflasi IHI jauh lebih tinggi dari YoY ADHK, kenaikan nominal lebih banyak karena mahalnya harga.",
-        "turun": "Jika Inflasi IHI negatif (−), terjadi deflasi (rata-rata harga barang/jasa turun).",
-        "contoh": "IHI 150 berarti harga rata-rata saat ini 1,5 kali lipat dibanding tahun dasar (2010 = 100).",
+        "arti": (
+            "Indeks Harga Implisit (IHI = ADHB ÷ ADHK × 100) mengukur seberapa jauh tingkat harga rata-rata barang dan jasa di "
+            "suatu sektor telah berubah dibanding tahun dasar 2010 (nilai 100). Persentase perubahan IHI dari tahun lalu ke tahun "
+            "ini disebut Inflasi Implisit (%), yang mencerminkan tekanan harga di tingkat produsen/sektor—berbeda dari IHK yang "
+            "hanya mengukur keranjang belanja rumah tangga."
+        ),
+        "fungsi": (
+            "Menjawab pertanyaan: \"Kenaikan nilai rupiah (ADHB) sektor ini lebih banyak disebabkan oleh bertambahnya produksi "
+            "atau oleh mahalnya harga jual?\""
+        ),
+        "contoh": (
+            "Jika IHI Pertanian naik dari 150 pada 2023 menjadi 157,5 pada 2024, maka Inflasi Implisitnya +5,0%: "
+            "rata-rata harga hasil pertanian naik 5% dalam setahun, dan kini sekitar 1,575 kali lipat harga tahun 2010."
+        ),
     },
     {
         "istilah": "SoG (Sumber Pertumbuhan, pp)",
         "kategori": "Harga & Kontribusi",
         "badge_color": "blue",
-        "arti": "Source of Growth dalam satuan poin persentase (pp): menunjukkan seberapa besar satu sektor menyumbang angka pertumbuhan YoY total wilayah.",
-        "naik": "Sektor tersebut menjadi mesin penggerak utama pertumbuhan ekonomi tahun ini.",
-        "turun": "Jika bernilai negatif (−), sektor tersebut menarik turun pertumbuhan ekonomi wilayah.",
-        "contoh": "Jika YoY wilayah +5,0% dan SoG Industri +3,2 pp, maka 3,2 poin dari 5,0% pertumbuhan berasal dari Industri.",
+        "arti": (
+            "Source of Growth dalam satuan poin persentase (pp) yang membagi angka pertumbuhan YoY total daerah menjadi "
+            "bagian-bagian kontribusi dari masing-masing sektor. Sektor kecil yang tumbuh 20% belum tentu menggerakkan ekonomi "
+            "wilayah sebesar sektor raksasa yang tumbuh 5%, dan SoG langsung menangkap bobot ukuran sekaligus laju tumbuhnya."
+        ),
+        "fungsi": (
+            "Menjawab pertanyaan: \"Dari total pertumbuhan ekonomi daerah tahun ini, sektor mana yang paling berjasa mendorongnya "
+            "dan sektor mana yang justru mengeremnya?\""
+        ),
+        "contoh": (
+            "Jika ekonomi daerah tumbuh +5,0% YoY, dan SoG Industri +3,2 pp, Perdagangan +1,1 pp, serta sektor lain +0,7 pp, "
+            "maka 3,2 poin dari 5,0% pertumbuhan wilayah benar-benar disumbangkan oleh Industri."
+        ),
     },
     {
         "istilah": "Kelompok Primer · Sekunder · Tersier",
         "kategori": "Struktur & Peringatan",
         "badge_color": "primary",
-        "arti": "Pengelompokan 17 sektor KBLI 2009 menjadi 3 kelompok besar agar struktur ekonomi lebih mudah dibaca.",
-        "naik": "Pergeseran dari Primer ke Sekunder/Tersier biasanya menandai industrialisasi dan tumbuhnya sektor jasa/perdagangan.",
-        "turun": "Dominasi berlebihan pada satu kelompok (>50%) menandakan perlunya diversifikasi agar ekonomi tidak rentan guncangan.",
-        "contoh": "Primer = Pertanian & Tambang · Sekunder = Industri, Energi & Konstruksi · Tersier = Perdagangan, Transportasi & Jasa.",
+        "arti": (
+            "Pengelompokan 17 sektor lapangan usaha KBLI 2009 menjadi tiga tahap besar rantai ekonomi agar struktur wilayah "
+            "mudah dibaca sekilas. Primer mencakup ekstraksi alam (Pertanian & Tambang), Sekunder mengolah bahan mentah menjadi "
+            "barang/infrastruktur (Industri, Listrik/Air & Konstruksi), dan Tersier melayani distribusi serta jasa (Perdagangan, "
+            "Transportasi, Keuangan, Pendidikan, Kesehatan, hingga Pemerintahan)."
+        ),
+        "fungsi": (
+            "Menjawab pertanyaan: \"Daerah ini tergolong ekonomi agraris/ekstraktif, kawasan industri/manufaktur, atau pusat "
+            "perdagangan dan jasa—dan bagaimana arah transformasinya?\""
+        ),
+        "contoh": (
+            "Wilayah dengan Primer 8%, Sekunder 60%, dan Tersier 32% jelas berkarakter kawasan industri manufaktur, "
+            "berbeda dengan kabupaten agraris yang porsi Primernya di atas 40%."
+        ),
     },
     {
         "istilah": "Anomali & Status Angka (* / **)",
         "kategori": "Struktur & Peringatan",
         "badge_color": "red",
-        "arti": "Penanda otomatis bila ada lonjakan/penurunan tajam di luar pola normal (kontraksi, lonjakan ≥10%, inflasi ≥5%, atau outlier statistik).",
-        "naik": "Bukan selalu buruk — bisa karena proyek baru, pemulihan pascakrisis, atau lonjakan permintaan. Perlu dicek konteksnya.",
-        "turun": "Kontraksi tajam atau deflasi beruntun menjadi sinyal dini perlunya evaluasi kendala produksi/pasar.",
-        "contoh": "Tanda * berarti angka sementara dan ** berarti angka sangat sementara sesuai standar publikasi BPS.",
+        "arti": (
+            "Anomali adalah penanda otomatis di aplikasi ketika sebuah sektor mengalami pergerakan tajam di luar pola biasanya "
+            "(seperti kontraksi, lonjakan ≥10%, inflasi implisit ≥5%, atau outlier statistik). Sementara itu, tanda bintang "
+            "(* atau **) pada label tahun adalah standar resmi BPS yang menandakan kelengkapan data: tanpa bintang berarti final, "
+            "* berarti angka sementara, dan ** berarti angka sangat sementara yang masih bisa direvisi."
+        ),
+        "fungsi": (
+            "Menjawab pertanyaan: \"Sektor mana yang butuh investigasi cepat karena bergerak tidak wajar, dan seberapa final "
+            "angka tahun terbaru yang sedang dibaca?\""
+        ),
+        "contoh": (
+            "Jika sektor Konstruksi pada 2024** melonjak +18,5% dan ditandai anomali, cek apakah ada proyek infrastruktur besar "
+            "baru sekaligus ingat bahwa angka 2024** masih berstatus sangat sementara."
+        ),
+    },
+]
+
+ARAH_ANGKA_ITEMS: list[dict[str, str]] = [
+    {
+        "indikator": "PDRB (Total Nilai Tambah)",
+        "kategori": "Nilai & Pertumbuhan",
+        "badge_color": "primary",
+        "naik": (
+            "Skala ekonomi daerah membesar karena aktivitas produksi, perdagangan, dan jasa makin ramai. "
+            "Implikasinya, kapasitas penciptaan pendapatan dan penyerapan tenaga kerja cenderung meningkat."
+        ),
+        "turun": (
+            "Aktivitas ekonomi wilayah menyusut dibanding tahun sebelumnya, biasanya akibat guncangan permintaan, "
+            "penurunan produksi utama, atau perlambatan usaha. Perlu dicek sektor mana yang paling terdampak."
+        ),
+    },
+    {
+        "indikator": "ADHB (Harga Berlaku)",
+        "kategori": "Nilai & Pertumbuhan",
+        "badge_color": "blue",
+        "naik": (
+            "Nilai transaksi rupiah bertambah, tetapi belum tentu volume produksinya ikut naik—bisa saja sebagian besar "
+            "karena harga jual melonjak (inflasi). Selalu bandingkan dengan ADHK agar tidak salah menilai kinerja riil."
+        ),
+        "turun": (
+            "Perputaran uang di sektor tersebut mengecil karena volume output turun, harga komoditas jatuh, atau keduanya. "
+            "Waspadai penurunan omzet pelaku usaha dan potensi turunnya penerimaan pajak daerah."
+        ),
+    },
+    {
+        "indikator": "ADHK (Harga Konstan)",
+        "kategori": "Nilai & Pertumbuhan",
+        "badge_color": "green",
+        "naik": (
+            "Jumlah fisik barang dan jasa yang benar-benar diproduksi meningkat tanpa bias inflasi. "
+            "Ini tanda paling sehat bahwa kapasitas produksi dan permintaan riil di lapangan benar-benar tumbuh."
+        ),
+        "turun": (
+            "Produksi nyata berkurang (kontraksi riil), misalnya karena gagal panen, pabrik mengurangi shift, atau kunjungan "
+            "konsumen anjlok. Risiko pemutusan kerja dan turunnya pendapatan riil masyarakat perlu diwaspadai."
+        ),
+    },
+    {
+        "indikator": "YoY / Pertumbuhan Riil (%)",
+        "kategori": "Nilai & Pertumbuhan",
+        "badge_color": "green",
+        "naik": (
+            "Jika positif dan makin tinggi (misal 4% → 6%), laju ekspansi ekonomi sedang berakselerasi. "
+            "Implikasinya, momentum usaha menguat—namun tetap pantau IHI agar pertumbuhan tidak memicu panasnya harga."
+        ),
+        "turun": (
+            "Jika tetap positif tapi lebih rendah (misal 6% → 3%), ekonomi masih tumbuh namun melambat. "
+            "Jika menembus negatif (−), ekonomi mengalami kontraksi/resesi sektoral yang membutuhkan stimulus atau pembenahan pasokan."
+        ),
+    },
+    {
+        "indikator": "Pangsa / Distribusi (%)",
+        "kategori": "Harga & Kontribusi",
+        "badge_color": "violet",
+        "naik": (
+            "Peran sektor tersebut makin dominan dalam struktur ekonomi daerah, baik karena tumbuh lebih cepat dari rata-rata "
+            "maupun karena harga komoditasnya naik lebih tinggi. Sektor ini makin menentukan nasib ekonomi wilayah."
+        ),
+        "turun": (
+            "Kontribusi relatifnya mengecil—bukan selalu berarti sektornya rugi, bisa jadi sektor lain melaju jauh lebih kencang. "
+            "Namun jika pangsa sektor unggulan terus tergerus disertai YoY rendah, daya saingnya patut dievaluasi."
+        ),
+    },
+    {
+        "indikator": "IHI & Inflasi Implisit (%)",
+        "kategori": "Harga & Kontribusi",
+        "badge_color": "orange",
+        "naik": (
+            "Rata-rata harga jual/tarif di sektor tersebut meningkat. Jika Inflasi IHI jauh melampaui YoY ADHK, artinya kenaikan "
+            "nominal lebih banyak didorong mahalnya harga—waspadai tekanan biaya bahan baku dan beban daya beli konsumen."
+        ),
+        "turun": (
+            "Jika Inflasi IHI melandai, tekanan harga mereda dan lebih sehat bagi konsumen. "
+            "Namun jika negatif (−/deflasi), harga jual turun akibat kelebihan pasokan atau lesunya permintaan, yang bisa menekan margin produsen."
+        ),
+    },
+    {
+        "indikator": "SoG (Sumber Pertumbuhan, pp)",
+        "kategori": "Harga & Kontribusi",
+        "badge_color": "blue",
+        "naik": (
+            "Sektor tersebut menjadi mesin penggerak utama yang menyumbang porsi terbesar pertumbuhan ekonomi daerah tahun ini. "
+            "Menjaga kelancaran usaha dan rantai pasok di sektor ini berdampak langsung ke pertumbuhan total wilayah."
+        ),
+        "turun": (
+            "Jika mengecil mendekati nol, dorongan sektor melemah; jika negatif (−), sektor tersebut resmi menjadi penarik turun "
+            "(drag) pertumbuhan wilayah sehingga memotong capaian sektor-sektor lain yang sedang tumbuh positif."
+        ),
+    },
+    {
+        "indikator": "Pergeseran Primer → Sekunder/Tersier",
+        "kategori": "Struktur & Peringatan",
+        "badge_color": "primary",
+        "naik": (
+            "Meningkatnya porsi Sekunder (industri/konstruksi) dan Tersier (perdagangan/jasa) menandai transformasi menuju ekonomi "
+            "bernilai tambah lebih tinggi, urbanisasi, dan perluasan lapangan kerja non-pertanian."
+        ),
+        "turun": (
+            "Jika porsi Sekunder/Tersier menyusut atau satu kelompok saja mendominasi ekstrem (>50–60%), ekonomi daerah menjadi "
+            "kurang terdiversifikasi dan lebih rentan saat komoditas utama atau satu industri unggulan terkena guncangan."
+        ),
+    },
+    {
+        "indikator": "Anomali (Lonjakan / Penurunan Tajam)",
+        "kategori": "Struktur & Peringatan",
+        "badge_color": "red",
+        "naik": (
+            "Lonjakan tajam (misal YoY ≥10% atau Inflasi IHI ≥5%) tidak otomatis kabar baik—bisa karena proyek besar baru atau "
+            "efek pemulihan dari basis rendah tahun lalu, tetapi bisa juga karena gejolak harga sesaat. Selalu cek konteks subsektornya."
+        ),
+        "turun": (
+            "Penurunan tajam, kontraksi dalam, atau deflasi beruntun adalah sinyal peringatan dini adanya gangguan produksi, "
+            "penutupan usaha, gagal panen, atau anjloknya permintaan yang memerlukan investigasi segera."
+        ),
     },
 ]
 
@@ -293,7 +498,7 @@ def _render_kamus_section() -> None:
     """Merender bagian Kamus istilah PDRB yang dapat dicari dan difilter."""
     st.subheader("Kamus istilah PDRB", anchor=False)
     st.caption(
-        "9 variabel inti yang tampil di seluruh halaman aplikasi, dijelaskan dengan arti, makna saat naik/turun, dan contoh nyata."
+        "9 variabel inti yang tampil di seluruh halaman aplikasi, dijelaskan dengan arti mendalam, fungsi analisis, dan contoh angka nyata dalam bahasa sehari-hari."
     )
 
     with st.container(horizontal=True, vertical_alignment="center"):
@@ -320,7 +525,7 @@ def _render_kamus_section() -> None:
         and (
             not kata_kunci
             or kata_kunci
-            in (k["istilah"] + " " + k["arti"] + " " + k["naik"] + " " + k["turun"] + " " + k["contoh"]).lower()
+            in (k["istilah"] + " " + k["arti"] + " " + k["fungsi"] + " " + k["contoh"]).lower()
         )
     ]
 
@@ -334,10 +539,7 @@ def _render_kamus_section() -> None:
                 st.markdown(f"**{item['istilah']}**")
                 st.markdown(f":{item['badge_color']}-badge[{item['kategori']}]")
                 st.markdown(item["arti"])
-                st.markdown(
-                    f"- **Jika naik (+):** {item['naik']}\n"
-                    f"- **Jika turun (−):** {item['turun']}"
-                )
+                st.markdown(f"**Fungsi:** {item['fungsi']}")
                 st.space("stretch")
                 st.caption(f"Contoh: {item['contoh']}")
 
@@ -410,6 +612,34 @@ def _render_cara_baca_section() -> None:
                 "- **Cek sisi harga (IHI +4,96%):** jika kenaikan harga beras/pangan mendominasi, konsumen menanggung beban inflasi.\n"
                 "- **Langkah lanjutan:** buka halaman detail sektor untuk mengecek subsektor mana yang melambat dan apakah biaya input ikut naik."
             )
+
+    st.space("small")
+    st.subheader("Panduan membaca arah angka: Jika naik vs Jika turun", anchor=False)
+    st.caption(
+        "Acuan cepat menafsirkan pergerakan naik (+) dan turun (−) pada setiap indikator utama PDRB beserta penyebab umum dan implikasinya."
+    )
+
+    kat_arah = st.segmented_control(
+        "Filter kategori arah angka",
+        options=["Semua", "Nilai & Pertumbuhan", "Harga & Kontribusi", "Struktur & Peringatan"],
+        default="Semua",
+        required=True,
+        label_visibility="collapsed",
+        key="arah_angka_filter_kat",
+    )
+    arah_view = [
+        item
+        for item in ARAH_ANGKA_ITEMS
+        if kat_arah == "Semua" or item["kategori"] == kat_arah
+    ]
+
+    with st.grid(2, gap="small"):
+        for item in arah_view:
+            with st.container(border=True, height="stretch"):
+                st.markdown(f"**{item['indikator']}**")
+                st.markdown(f":{item['badge_color']}-badge[{item['kategori']}]")
+                st.markdown(f":green-badge[Jika naik (+)] {item['naik']}")
+                st.markdown(f":red-badge[Jika turun (−)] {item['turun']}")
 
     st.space("small")
     st.subheader("Matriks 4 kondisi ekonomi (diagnosis cepat)", anchor=False)
