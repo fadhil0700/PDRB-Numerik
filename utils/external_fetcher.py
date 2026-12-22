@@ -14,7 +14,9 @@ Sumber yang didukung:
 
 from __future__ import annotations
 
+import re
 from typing import Any
+from urllib.parse import quote, urlparse
 
 import pandas as pd
 import requests
@@ -22,6 +24,16 @@ import requests
 from utils.pdrb_engine import baca_file_ke_sheets
 
 DEFAULT_TIMEOUT = 15
+
+
+def _samarkan_api_key(teks: str, api_key: str = "") -> str:
+    """Samarkan API Key BPS agar tidak pernah bocor di pesan error atau log."""
+    hasil = str(teks or "")
+    key_clean = str(api_key or "").strip()
+    if key_clean:
+        hasil = hasil.replace(key_clean, "***")
+    hasil = re.sub(r"/key/[^/\s]+", "/key/***", hasil)
+    return hasil
 
 # Indikator World Bank untuk Indonesia (nilai dalam USD / harga konstan 2015 USD)
 WB_SEKTOR_INDICATORS: list[dict[str, str]] = [
@@ -55,15 +67,30 @@ WB_POP_INDICATOR = "SP.POP.TOTL"
 
 
 def _wb_fetch_series(country: str, indicator: str, tahun_mulai: int, tahun_akhir: int) -> dict[int, float]:
-    url = f"https://api.worldbank.org/v2/country/{country}/indicator/{indicator}"
+    url = f"https://api.worldbank.org/v2/country/{quote(country)}/indicator/{quote(indicator)}"
     params = {
         "format": "json",
         "date": f"{tahun_mulai}:{tahun_akhir}",
         "per_page": 100,
     }
-    resp = requests.get(url, params=params, timeout=DEFAULT_TIMEOUT)
-    resp.raise_for_status()
-    payload = resp.json()
+    try:
+        resp = requests.get(url, params=params, timeout=DEFAULT_TIMEOUT)
+        resp.raise_for_status()
+        payload = resp.json()
+    except requests.exceptions.Timeout as err:
+        raise ValueError("Koneksi ke World Bank Open Data API habis waktu (timeout). Coba lagi beberapa saat.") from err
+    except requests.exceptions.HTTPError as err:
+        code = err.response.status_code if err.response is not None else "tidak diketahui"
+        raise ValueError(f"World Bank Open Data API menolak permintaan (HTTP {code}) untuk kode negara '{country}'.") from err
+    except requests.exceptions.RequestException as err:
+        raise ValueError(f"Gagal terhubung ke World Bank Open Data API: {err}") from err
+    except ValueError as err:
+        raise ValueError("Respons dari World Bank Open Data API tidak berformat JSON yang valid.") from err
+
+    if isinstance(payload, list) and len(payload) == 1 and isinstance(payload[0], dict) and "message" in payload[0]:
+        raise ValueError(
+            f"Kode negara '{country}' tidak dikenali oleh World Bank API. Gunakan kode ISO-3 yang valid (mis. IDN, MYS, SGP)."
+        )
     if not isinstance(payload, list) or len(payload) < 2 or not payload[1]:
         return {}
     hasil: dict[int, float] = {}
@@ -85,12 +112,18 @@ def ambil_data_world_bank(
     Catatan: Nilai 'Industri Lainnya' dihitung sebagai (Total Industri − Manufaktur)
     agar tidak terjadi penghitungan ganda.
     """
-    pop_map = _wb_fetch_series(country_code, WB_POP_INDICATOR, tahun_mulai, tahun_akhir)
+    kode_negara = country_code.strip().upper()
+    if not kode_negara:
+        raise ValueError("Kode negara ISO-3 belum diisi (contoh: IDN).")
+    if tahun_mulai > tahun_akhir:
+        raise ValueError("Tahun mulai tidak boleh lebih besar dari tahun akhir.")
+
+    pop_map = _wb_fetch_series(kode_negara, WB_POP_INDICATOR, tahun_mulai, tahun_akhir)
     data_map: dict[str, dict[str, dict[int, float]]] = {}
     for item in WB_SEKTOR_INDICATORS:
         data_map[item["kode"]] = {
-            "adhb": _wb_fetch_series(country_code, item["adhb_ind"], tahun_mulai, tahun_akhir),
-            "adhk": _wb_fetch_series(country_code, item["adhk_ind"], tahun_mulai, tahun_akhir),
+            "adhb": _wb_fetch_series(kode_negara, item["adhb_ind"], tahun_mulai, tahun_akhir),
+            "adhk": _wb_fetch_series(kode_negara, item["adhk_ind"], tahun_mulai, tahun_akhir),
         }
 
     # Hindari double-counting Industri (NV.IND.TOTL sudah termasuk NV.IND.MANF)
@@ -151,16 +184,40 @@ def cari_variabel_bps(api_key: str, domain: str = "0000", keyword: str = "PDRB")
     Cari daftar variabel/tabel statistik dari BPS WebAPI resmi.
     Dokumentasi: https://webapi.bps.go.id/developer/
     """
-    if not api_key.strip():
+    key = api_key.strip()
+    dom = domain.strip()
+    kw = keyword.strip()
+    if not key:
         raise ValueError("API Key BPS WebAPI belum diisi.")
-    url = f"https://webapi.bps.go.id/v1/api/list/model/var/domain/{domain.strip()}/keyword/{requests.utils.quote(keyword.strip())}/key/{api_key.strip()}/"
-    resp = requests.get(url, timeout=DEFAULT_TIMEOUT)
-    resp.raise_for_status()
-    payload = resp.json()
+    if not dom:
+        raise ValueError("Kode domain BPS belum diisi (contoh: 0000, 3200, 3214).")
+
+    if kw:
+        kw_enc = quote(kw, safe="")
+        url = f"https://webapi.bps.go.id/v1/api/list/model/var/lang/ind/domain/{dom}/keyword/{kw_enc}/key/{key}/"
+    else:
+        url = f"https://webapi.bps.go.id/v1/api/list/model/var/lang/ind/domain/{dom}/key/{key}/"
+
+    try:
+        resp = requests.get(url, timeout=DEFAULT_TIMEOUT)
+        resp.raise_for_status()
+        payload = resp.json()
+    except requests.exceptions.Timeout as err:
+        raise ValueError("Koneksi ke BPS WebAPI habis waktu (timeout). Coba lagi beberapa saat.") from err
+    except requests.exceptions.RequestException as err:
+        raise ValueError(_samarkan_api_key(f"Gagal menghubungi BPS WebAPI: {err}", key)) from err
+    except ValueError as err:
+        raise ValueError("Respons dari BPS WebAPI tidak berformat JSON yang valid.") from err
+
     if payload.get("status") != "OK":
-        raise ValueError(payload.get("message") or "BPS WebAPI mengembalikan status bukan OK.")
+        pesan = _samarkan_api_key(str(payload.get("message") or "BPS WebAPI mengembalikan status bukan OK."), key)
+        raise ValueError(pesan)
+
+    if payload.get("data-availability") != "available":
+        return pd.DataFrame(columns=["var_id", "title", "subj", "unit", "last_update"])
+
     data_block = payload.get("data", [])
-    items = data_block[1] if isinstance(data_block, list) and len(data_block) >= 2 else []
+    items = data_block[1] if isinstance(data_block, list) and len(data_block) >= 2 and isinstance(data_block[1], list) else []
     rows = [
         {
             "var_id": it.get("var_id"),
@@ -171,7 +228,24 @@ def cari_variabel_bps(api_key: str, domain: str = "0000", keyword: str = "PDRB")
         }
         for it in items
     ]
-    return pd.DataFrame(rows)
+    df = pd.DataFrame(rows, columns=["var_id", "title", "subj", "unit", "last_update"])
+    if df.empty:
+        return df
+
+    if kw:
+        kw_low = kw.lower()
+        title_s = df["title"].fillna("").astype(str).str.lower()
+        subj_s = df["subj"].fillna("").astype(str).str.lower()
+        cocok = title_s.str.contains(re.escape(kw_low), regex=True) | subj_s.str.contains(re.escape(kw_low), regex=True)
+        if cocok.any():
+            df = df[cocok].copy()
+
+    title_rank = df["title"].fillna("").astype(str).str.lower()
+    df["_prio"] = 2
+    df.loc[title_rank.str.contains("pdrb", regex=False), "_prio"] = 1
+    df.loc[title_rank.str.contains("lapangan usaha", regex=False), "_prio"] = 0
+    df = df.sort_values(by="_prio", kind="mergesort").drop(columns=["_prio"]).reset_index(drop=True)
+    return df
 
 
 def _deteksi_satuan_bps(unit_str: str) -> str:
@@ -233,14 +307,50 @@ def ambil_data_bps_var(api_key: str, domain: str, var_id: str) -> tuple[pd.DataF
     - Pilih periode Tahunan (atau agregasi triwulan) agar tidak ganda
     - Siapkan metode derivasi otomatis jika hanya ada satu seri harga
     """
-    if not api_key.strip():
+    key = api_key.strip()
+    dom = domain.strip()
+    vid = str(var_id).strip()
+    if not key:
         raise ValueError("API Key BPS WebAPI belum diisi.")
-    url = f"https://webapi.bps.go.id/v1/api/list/model/data/domain/{domain.strip()}/var/{str(var_id).strip()}/key/{api_key.strip()}/"
-    resp = requests.get(url, timeout=DEFAULT_TIMEOUT)
-    resp.raise_for_status()
-    payload = resp.json()
+    if not dom or not vid:
+        raise ValueError("Kode domain dan ID variabel BPS wajib diisi.")
+
+    url_utama = f"https://webapi.bps.go.id/v1/api/list/model/data/lang/ind/domain/{dom}/var/{vid}/key/{key}/"
+    url_fallback = f"https://webapi.bps.go.id/v1/api/list/model/data/domain/{dom}/var/{vid}/key/{key}/"
+
+    try:
+        resp = requests.get(url_utama, timeout=DEFAULT_TIMEOUT)
+        if resp.status_code in (400, 404):
+            resp = requests.get(url_fallback, timeout=DEFAULT_TIMEOUT)
+    except requests.exceptions.Timeout as err:
+        raise ValueError("Koneksi ke BPS WebAPI habis waktu (timeout). Coba lagi beberapa saat.") from err
+    except requests.exceptions.RequestException as err:
+        raise ValueError(_samarkan_api_key(f"Gagal menghubungi BPS WebAPI: {err}", key)) from err
+
+    if resp.status_code >= 400:
+        raise ValueError(
+            _samarkan_api_key(
+                f"BPS WebAPI menolak permintaan (HTTP {resp.status_code}) untuk domain {dom}, var {vid}. "
+                "Pastikan tabel tersebut tersedia dan merupakan data tabel dinamis BPS.",
+                key,
+            )
+        )
+
+    try:
+        payload = resp.json()
+    except ValueError as err:
+        raise ValueError("Respons data dari BPS WebAPI tidak berformat JSON yang valid.") from err
+
     if payload.get("status") != "OK":
-        raise ValueError(payload.get("message") or "Gagal mengambil data variabel BPS.")
+        pesan = _samarkan_api_key(str(payload.get("message") or "Gagal mengambil data variabel BPS."), key)
+        raise ValueError(pesan)
+
+    if payload.get("data-availability") != "available" or not payload.get("datacontent"):
+        raise ValueError(
+            f"Data untuk domain {dom}, var {vid} tidak tersedia di BPS WebAPI "
+            f"(status: {payload.get('data-availability', 'tidak tersedia')}). "
+            "Coba pilih tabel dinamis PDRB lain."
+        )
 
     vervars = {str(v["val"]): str(v["label"]) for v in payload.get("vervar", [])}
     tahuns = {str(t["val"]): str(t["label"]) for t in payload.get("tahun", [])}
@@ -318,17 +428,35 @@ def ambil_data_bps_var(api_key: str, domain: str, var_id: str) -> tuple[pd.DataF
     return df, meta
 
 
-def ambil_dari_url_publik(url: str) -> tuple[dict[str, pd.DataFrame], str]:
-    """Unduh file CSV atau Excel (.xlsx) dari tautan URL publik."""
+def unduh_bytes_url_publik(url: str) -> tuple[bytes, str, str]:
+    """Unduh bytes mentah file CSV atau Excel (.xlsx) dari tautan URL publik."""
     clean_url = url.strip()
     if not clean_url.lower().startswith(("https://", "http://")):
         raise ValueError("URL harus diawali dengan https:// atau http://.")
-    resp = requests.get(clean_url, timeout=DEFAULT_TIMEOUT)
-    resp.raise_for_status()
+    try:
+        resp = requests.get(clean_url, timeout=DEFAULT_TIMEOUT)
+        resp.raise_for_status()
+    except requests.exceptions.Timeout as err:
+        raise ValueError("Unduhan URL habis waktu (timeout). Pastikan tautan dapat diakses.") from err
+    except requests.exceptions.HTTPError as err:
+        code = err.response.status_code if err.response is not None else "tidak diketahui"
+        raise ValueError(f"Server URL menolak permintaan (HTTP {code}). Pastikan tautan publik dan benar.") from err
+    except requests.exceptions.RequestException as err:
+        raise ValueError(f"Gagal mengunduh file dari URL: {err}") from err
+
     ctype = resp.headers.get("Content-Type", "").lower()
-    if clean_url.lower().endswith(".xlsx") or "spreadsheetml" in ctype or "excel" in ctype:
+    path_name = urlparse(clean_url).path.rsplit("/", 1)[-1]
+    if path_name.lower().endswith((".xlsx", ".csv")):
+        fname = path_name
+    elif clean_url.lower().endswith(".xlsx") or "spreadsheetml" in ctype or "excel" in ctype:
         fname = "remote.xlsx"
     else:
         fname = "remote.csv"
-    sheets = baca_file_ke_sheets(resp.content, fname)
+    return resp.content, fname, clean_url
+
+
+def ambil_dari_url_publik(url: str) -> tuple[dict[str, pd.DataFrame], str]:
+    """Unduh file CSV atau Excel (.xlsx) dari tautan URL publik."""
+    raw_bytes, fname, clean_url = unduh_bytes_url_publik(url)
+    sheets = baca_file_ke_sheets(raw_bytes, fname)
     return sheets, clean_url

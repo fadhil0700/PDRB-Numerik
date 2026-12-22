@@ -25,25 +25,23 @@ from ui.state import (
 from utils.adhb_adhk_engine import (
     METODE_OPTIONS,
     bangun_indeks_dari_inflasi,
-    deteksi_rekomendasi_metode,
     hitung_kalkulator_mandiri,
 )
 from utils.external_fetcher import (
+    _samarkan_api_key,
     ambil_data_bps_var,
     ambil_data_world_bank,
-    ambil_dari_url_publik,
     bangun_ihi_otomatis_id,
     cari_variabel_bps,
+    unduh_bytes_url_publik,
 )
 from utils.pdrb_engine import (
     SATUAN_KE_RUPIAH,
     analisis_otomatis_file,
     buat_data_simulasi_tanpa_adhb_adhk,
     buat_template_csv,
-    deteksi_kolom_tahun_lebar,
     deteksi_mapping_kolom,
     format_angka_id,
-    gabung_tabel_wide_adhb_adhk,
     proses_data_mentah,
 )
 
@@ -417,10 +415,16 @@ def _render_tab_eksternal() -> None:
                     res_df = cari_variabel_bps(bps_key, bps_domain, bps_kw)
                     st.session_state["bps_search_results"] = res_df
                 except Exception as err:
-                    st.error(f"Pencarian BPS WebAPI gagal: {err}")
+                    st.error(f"Pencarian BPS WebAPI gagal: {_samarkan_api_key(str(err), bps_key)}")
 
         res_bps = st.session_state.get("bps_search_results")
-        if isinstance(res_bps, pd.DataFrame) and not res_bps.empty:
+        if isinstance(res_bps, pd.DataFrame) and res_bps.empty:
+            st.info(
+                "Tidak ditemukan tabel yang cocok di BPS WebAPI untuk kata kunci dan domain tersebut. "
+                "Coba kata kunci lain (mis. `Produk Domestik` atau `Lapangan Usaha`) atau periksa kode domain BPS.",
+                icon=":material/info:",
+            )
+        elif isinstance(res_bps, pd.DataFrame) and not res_bps.empty:
             # Tampilkan hanya kolom informatif (sembunyikan kolom kosong / None)
             cols_bps_show = ["var_id", "title", "unit"]
             for opt_col in ("subj", "last_update"):
@@ -450,6 +454,15 @@ def _render_tab_eksternal() -> None:
                 format_func=lambda vid: bps_label_map.get(vid, str(vid)),
                 key="bps_var_pick",
             )
+            unit_row = res_bps.loc[res_bps["var_id"] == var_pick, "unit"]
+            unit_sel = str(unit_row.iloc[0] or "") if not unit_row.empty else ""
+            unit_low = unit_sel.lower()
+            if any(k in unit_low for k in ("persen", "%", "unit")) and "rupiah" not in unit_low and "rp" not in unit_low:
+                st.warning(
+                    f"Catatan: tabel ini bersatuan **{unit_sel}** (bukan Rupiah PDRB nominal). "
+                    "Anda tetap dapat menariknya, namun untuk analisis PDRB lengkap disarankan memilih tabel bersatuan Juta/Miliar/Triliun Rupiah.",
+                    icon=":material/warning:",
+                )
             st.caption(
                 "Sistem akan menganalisis struktur tabel secara otomatis (deteksi ADHB/ADHK, satuan asli, "
                 "filter agregat tahunan, serta kurva IHI referensi Indonesia bila salah satu seri belum tersedia)."
@@ -489,53 +502,95 @@ def _render_tab_eksternal() -> None:
                                 f"Data BPS '{judul_bps}' ({len(c_df):,} baris bersih) berhasil dianalisis & masuk ke sistem (ID #{sid})."
                             )
                     except Exception as err:
-                        st.error(f"Gagal menarik variabel BPS: {err}")
+                        st.error(f"Gagal menarik variabel BPS: {_samarkan_api_key(str(err), bps_key)}")
 
     else:  # URL Publik CSV / Excel
         st.caption("Tempel tautan langsung ke file CSV atau Excel (.xlsx) publik (mis. portal Satu Data atau GitHub Raw).")
         with st.container(horizontal=True, vertical_alignment="bottom"):
             url_in = st.text_input("Tautan URL CSV / Excel", placeholder="https://contoh.go.id/data_pdrb.csv", key="ext_url_in")
-            if st.button("Unduh pratinjau", icon=":material/cloud_download:", key="btn_url_fetch"):
-                with st.spinner("Mengunduh berkas dari URL…"):
+            if st.button("Unduh & analisis otomatis", icon=":material/cloud_download:", key="btn_url_fetch"):
+                with st.spinner("Mengunduh & menganalisis berkas dari URL…"):
                     try:
-                        sh_dict, clean_u = ambil_dari_url_publik(url_in)
-                        st.session_state["remote_sheets"] = sh_dict
+                        raw_bytes, fname, clean_u = unduh_bytes_url_publik(url_in)
+                        hasil_pra_url = analisis_otomatis_file(raw_bytes, fname)
+                        st.session_state["remote_pra"] = hasil_pra_url
                         st.session_state["remote_url_loaded"] = clean_u
+                        st.session_state["remote_filename"] = fname
                     except Exception as err:
-                        st.error(f"Gagal mengunduh URL: {err}")
+                        st.error(f"Gagal mengunduh atau menganalisis URL: {err}")
 
-        rem_sheets = st.session_state.get("remote_sheets")
-        if isinstance(rem_sheets, dict) and rem_sheets:
-            sh_rem = list(rem_sheets.keys())[0]
-            rem_df = rem_sheets[sh_rem]
-            if len(deteksi_kolom_tahun_lebar(list(rem_df.columns))) >= 2:
-                rem_df = gabung_tabel_wide_adhb_adhk(rem_df, None)
-            st.dataframe(rem_df.head(20), hide_index=True, alt="Pratinjau data yang diunduh dari URL publik")
-            rem_map = deteksi_mapping_kolom(list(rem_df.columns))
-            rem_metode = deteksi_rekomendasi_metode(rem_map)
-            if st.button("Analisis data URL & masukkan ke sistem", type="primary", icon=":material/save:", key="btn_url_save"):
-                idx_rem: dict[int, float] = {}
-                if rem_metode in ("deflasi_dari_adhb", "reflasi_dari_adhk") and rem_map.get("indeks_harga") is None and rem_map.get("tahun"):
-                    thn_r = sorted(pd.to_numeric(rem_df[rem_map["tahun"]], errors="coerce").dropna().astype(int).unique().tolist())
-                    idx_rem = bangun_ihi_otomatis_id(thn_r, 2010)
-                c_df, a_df = proses_data_mentah(rem_df, rem_map, metode_hitung=rem_metode, indeks_harga_map=idx_rem)
-                if c_df.empty:
-                    st.error("Data URL tidak menghasilkan baris valid. Periksa format kolom atau gunakan tab Unggah File.")
-                else:
-                    sid, _ = aktifkan_snapshot(
-                        judul="Import URL Publik",
-                        wilayah="Data Eksternal (URL)",
-                        sumber_tipe="eksternal_url",
-                        sumber_detail=st.session_state.get("remote_url_loaded", ""),
-                        satuan_input="Juta Rp",
-                        tahun_dasar=2010,
-                        raw_df=rem_df,
-                        clean_df=c_df,
-                        audit_df=a_df,
-                    )
-                    selesai_proses_dan_buka_sektor(
-                        f"Data dari URL berhasil dianalisis & masuk ke sistem (ID #{sid})."
-                    )
+        hasil_pra_url = st.session_state.get("remote_pra")
+        if isinstance(hasil_pra_url, dict):
+            if hasil_pra_url.get("valid"):
+                c_url: pd.DataFrame = hasil_pra_url["clean_df"]
+                a_url: pd.DataFrame = hasil_pra_url["audit_df"]
+                with st.container(border=True):
+                    st.markdown("**:material/fact_check: Hasil analisis otomatis URL publik**")
+                    with st.grid(4, gap="small"):
+                        st.metric("Format terdeteksi", hasil_pra_url["format_tabel"].split("(")[0].strip(), border=True, height="stretch")
+                        st.metric(
+                            "Periode & baris valid",
+                            f"{hasil_pra_url['rentang_tahun']}",
+                            delta=f"{len(c_url):,} baris bersih ({len(a_url)} disaring)",
+                            delta_color="off",
+                            border=True,
+                            height="stretch",
+                        )
+                        st.metric(
+                            "Cakupan kategori",
+                            f"{c_url['kode_sektor'].nunique()} sektor",
+                            delta=f"{c_url['subsektor'].nunique()} subsektor",
+                            delta_color="off",
+                            border=True,
+                            height="stretch",
+                        )
+                        st.metric(
+                            "Metode ADHB/ADHK",
+                            hasil_pra_url["metode_label"].split("(")[0].strip(),
+                            delta=f"Satuan: {hasil_pra_url['satuan_auto']}",
+                            delta_color="off",
+                            border=True,
+                            height="stretch",
+                        )
+
+                    for ct in hasil_pra_url.get("catatan_otomatis", []):
+                        st.info(ct, icon=":material/info:")
+
+                    with st.expander("Lihat pratinjau hasil pembersihan (10 baris pertama)", icon=":material/table_view:"):
+                        st.dataframe(
+                            c_url[["tahun", "kode_sektor", "subsektor", "adhb", "adhk", "status_angka", "metode_hitung"]].head(10),
+                            hide_index=True,
+                            alt="Pratinjau 10 baris pertama data yang diunduh dari URL publik",
+                        )
+
+                    if st.button(
+                        f"Masukkan '{hasil_pra_url['judul_auto']}' ke sistem utama",
+                        type="primary",
+                        icon=":material/check_circle:",
+                        key="btn_url_save",
+                        width="stretch",
+                    ):
+                        sid, _ = aktifkan_snapshot(
+                            judul=hasil_pra_url["judul_auto"] or "Import URL Publik",
+                            wilayah=hasil_pra_url["wilayah_auto"] or "Data Eksternal (URL)",
+                            sumber_tipe="eksternal_url",
+                            sumber_detail=st.session_state.get("remote_url_loaded", ""),
+                            satuan_input=hasil_pra_url["satuan_auto"],
+                            tahun_dasar=2010,
+                            raw_df=hasil_pra_url["raw_df"],
+                            clean_df=c_url,
+                            audit_df=a_url,
+                            catatan=" | ".join(hasil_pra_url.get("catatan_otomatis", [])),
+                        )
+                        selesai_proses_dan_buka_sektor(
+                            f"Data dari URL '{hasil_pra_url['judul_auto']}' ({len(c_url):,} baris bersih) berhasil masuk ke sistem (ID #{sid})."
+                        )
+            else:
+                st.warning(
+                    "Data dari URL belum dapat dipetakan secara otomatis. "
+                    "Pastikan berkas memiliki kolom tahun, subsektor/lapangan usaha, dan nilai numerik, atau unduh berkas lalu unggah lewat tab **Unggah file CSV / Excel**.",
+                    icon=":material/warning:",
+                )
 
 
 def _render_tab_kalkulator(ctx: AppContext) -> None:
@@ -565,28 +620,28 @@ def _render_tab_kalkulator(ctx: AppContext) -> None:
     with st.container(border=True):
         ck1, ck2 = st.columns(2)
         if kalk_metode == "revaluasi":
-            params_k["volume"] = float(ck1.number_input("Volume produksi tahun berjalan (Q_t)", min_value=0.0, value=100_000.0, step=1000.0))
-            params_k["harga_berlaku"] = float(ck1.number_input("Harga per unit tahun berjalan (P_t)", min_value=0.0, value=6_500.0, step=100.0))
-            params_k["harga_dasar"] = float(ck2.number_input("Harga per unit tahun dasar (P_0)", min_value=0.0, value=4_200.0, step=100.0))
-            params_k["rasio_ntb"] = float(ck2.slider("Rasio Nilai Tambah Bruto (NTB)", min_value=0.05, max_value=1.0, value=0.70, step=0.01))
+            params_k["volume"] = float(ck1.number_input("Volume produksi tahun berjalan (Q_t)", min_value=0.0, value=100_000.0, step=1000.0, key="kalk_rev_vol"))
+            params_k["harga_berlaku"] = float(ck1.number_input("Harga per unit tahun berjalan (P_t)", min_value=0.0, value=6_500.0, step=100.0, key="kalk_rev_pt"))
+            params_k["harga_dasar"] = float(ck2.number_input("Harga per unit tahun dasar (P_0)", min_value=0.0, value=4_200.0, step=100.0, key="kalk_rev_p0"))
+            params_k["rasio_ntb"] = float(ck2.slider("Rasio Nilai Tambah Bruto (NTB)", min_value=0.05, max_value=1.0, value=0.70, step=0.01, key="kalk_rev_rntb"))
         elif kalk_metode == "ekstrapolasi":
-            params_k["adhk_basis"] = float(ck1.number_input("Nilai ADHK tahun dasar (ADHK_0)", min_value=0.0, value=5_000_000.0, step=100_000.0))
-            params_k["indeks_produksi"] = float(ck1.number_input("Indeks produksi tahun berjalan (TD=100)", min_value=0.0, value=124.5, step=0.5))
-            params_k["indeks_harga"] = float(ck2.number_input("Indeks harga / IHI tahun berjalan (TD=100)", min_value=1.0, value=155.0, step=0.5))
+            params_k["adhk_basis"] = float(ck1.number_input("Nilai ADHK tahun dasar (ADHK_0)", min_value=0.0, value=5_000_000.0, step=100_000.0, key="kalk_eks_adhk0"))
+            params_k["indeks_produksi"] = float(ck1.number_input("Indeks produksi tahun berjalan (TD=100)", min_value=0.0, value=124.5, step=0.5, key="kalk_eks_iq"))
+            params_k["indeks_harga"] = float(ck2.number_input("Indeks harga / IHI tahun berjalan (TD=100)", min_value=1.0, value=155.0, step=0.5, key="kalk_eks_ih"))
         elif kalk_metode == "deflasi":
-            params_k["adhb"] = float(ck1.number_input("Nilai nominal / ADHB tahun berjalan", min_value=0.0, value=8_500_000.0, step=100_000.0))
-            params_k["indeks_harga"] = float(ck2.number_input("Indeks harga deflator (IHK/IHP/IHPB, TD=100)", min_value=1.0, value=152.0, step=0.5))
+            params_k["adhb"] = float(ck1.number_input("Nilai nominal / ADHB tahun berjalan", min_value=0.0, value=8_500_000.0, step=100_000.0, key="kalk_def_adhb"))
+            params_k["indeks_harga"] = float(ck2.number_input("Indeks harga deflator (IHK/IHP/IHPB, TD=100)", min_value=1.0, value=152.0, step=0.5, key="kalk_def_ih"))
         elif kalk_metode == "ntb":
-            params_k["output_adhb"] = float(ck1.number_input("Output berlaku (ADHB)", min_value=0.0, value=12_000_000.0, step=100_000.0))
-            params_k["konsumsi_antara_adhb"] = float(ck1.number_input("Konsumsi / biaya antara berlaku", min_value=0.0, value=4_500_000.0, step=100_000.0))
-            params_k["indeks_harga"] = float(ck2.number_input("Indeks harga deflator (TD=100)", min_value=1.0, value=150.0, step=0.5))
+            params_k["output_adhb"] = float(ck1.number_input("Output berlaku (ADHB)", min_value=0.0, value=12_000_000.0, step=100_000.0, key="kalk_ntb_out"))
+            params_k["konsumsi_antara_adhb"] = float(ck1.number_input("Konsumsi / biaya antara berlaku", min_value=0.0, value=4_500_000.0, step=100_000.0, key="kalk_ntb_ka"))
+            params_k["indeks_harga"] = float(ck2.number_input("Indeks harga deflator (TD=100)", min_value=1.0, value=150.0, step=0.5, key="kalk_ntb_ih"))
             params_k["pakai_ka_konstan"] = 0.0
         else:
-            params_k["belanja_pegawai"] = float(ck1.number_input("Belanja pegawai / upah & gaji", min_value=0.0, value=650_000.0, step=10_000.0))
-            params_k["surplus_usaha"] = float(ck1.number_input("Surplus usaha / laba", min_value=0.0, value=180_000.0, step=10_000.0))
-            params_k["penyusutan"] = float(ck2.number_input("Penyusutan", min_value=0.0, value=75_000.0, step=5_000.0))
-            params_k["pajak_neto"] = float(ck2.number_input("Pajak tak langsung neto", min_value=0.0, value=25_000.0, step=5_000.0))
-            params_k["indeks_harga"] = float(ck2.number_input("Indeks harga deflator (TD=100)", min_value=1.0, value=160.0, step=0.5))
+            params_k["belanja_pegawai"] = float(ck1.number_input("Belanja pegawai / upah & gaji", min_value=0.0, value=650_000.0, step=10_000.0, key="kalk_bia_peg"))
+            params_k["surplus_usaha"] = float(ck1.number_input("Surplus usaha / laba", min_value=0.0, value=180_000.0, step=10_000.0, key="kalk_bia_sur"))
+            params_k["penyusutan"] = float(ck2.number_input("Penyusutan", min_value=0.0, value=75_000.0, step=5_000.0, key="kalk_bia_pen"))
+            params_k["pajak_neto"] = float(ck2.number_input("Pajak tak langsung neto", min_value=0.0, value=25_000.0, step=5_000.0, key="kalk_bia_paj"))
+            params_k["indeks_harga"] = float(ck2.number_input("Indeks harga deflator (TD=100)", min_value=1.0, value=160.0, step=0.5, key="kalk_bia_ih"))
 
     res_k = hitung_kalkulator_mandiri(metode=kalk_metode, params=params_k)
     with st.grid(3, gap="small"):

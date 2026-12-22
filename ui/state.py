@@ -154,7 +154,7 @@ def init_session_state() -> None:
     st.session_state.setdefault("selected_sektor", None)
     st.session_state.setdefault("selected_subsektor", None)
     st.session_state.setdefault("compare_sektor_kode", None)
-    st.session_state.setdefault("nav_menu", "Kategori sektor")
+    st.session_state.setdefault("nav_menu", "Panduan & kamus")
     st.session_state.setdefault("bps_search_results", None)
     st.session_state.setdefault("remote_sheets", None)
     st.session_state.setdefault("remote_url_loaded", "")

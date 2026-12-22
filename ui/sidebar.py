@@ -29,7 +29,7 @@ NAV_LABELS: dict[str, str] = {
 def render_sidebar(total_df: pd.DataFrame) -> tuple[str, int, str, int]:
     """Render sidebar navigasi dan kontrol global, mengembalikan (nav_menu, tahun_fokus, satuan_pilihan, desimal)."""
     if st.session_state.get("nav_menu") not in NAV_OPTIONS:
-        st.session_state["nav_menu"] = "Kategori sektor"
+        st.session_state["nav_menu"] = "Panduan & kamus"
 
     with st.sidebar:
         st.markdown("### :material/analytics: Kalkulator PDRB")
