@@ -47,6 +47,7 @@ def render_tren_adhb_adhk(
     fmt_num = f"%,.{desimal}f"
 
     spec = {
+        "backgroundColor": "transparent",
         "tooltip": {"trigger": "axis", "valueFormatter": fmt_num},
         "legend": {"top": 0},
         "grid": {"left": "4%", "right": "3%", "top": 42, "bottom": 28, "containLabel": True},
@@ -109,6 +110,7 @@ def render_yoy_dan_ihi(
         )
 
     spec = {
+        "backgroundColor": "transparent",
         "tooltip": {"trigger": "axis", "valueFormatter": "%.2f%%"},
         "legend": {"top": 0},
         "grid": {"left": "4%", "right": "3%", "top": 42, "bottom": 28, "containLabel": True},
@@ -160,6 +162,7 @@ def render_bar_horizontal(
     height = max(240, min(620, 64 + 30 * n_items))
 
     spec = {
+        "backgroundColor": "transparent",
         "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}, "valueFormatter": fmt_tip},
         "grid": {"left": "3%", "right": "8%", "top": 18, "bottom": 26, "containLabel": True},
         "dataset": {"source": plot_df},
@@ -219,6 +222,7 @@ def render_donut_pangsa(
     )
 
     spec = {
+        "backgroundColor": "transparent",
         "tooltip": {"trigger": "item", "formatter": "{b}: {c}% ({d}%)"},
         "legend": {"bottom": 0, "type": "scroll"},
         "dataset": {"source": plot_df},
@@ -265,6 +269,7 @@ def render_komparasi_riwayat(
     plot_df = merged[["Tahun", label_a, label_b]].reset_index(drop=True)
 
     spec = {
+        "backgroundColor": "transparent",
         "tooltip": {"trigger": "axis", "valueFormatter": f"%,.{desimal}f"},
         "legend": {"top": 0},
         "grid": {"left": "4%", "right": "3%", "top": 42, "bottom": 28, "containLabel": True},
@@ -336,6 +341,7 @@ def render_komparasi_sektor_grouped(
         return
 
     spec = {
+        "backgroundColor": "transparent",
         "tooltip": {"trigger": "axis", "axisPointer": {"type": "shadow"}, "valueFormatter": fmt_tip},
         "legend": {"top": 0},
         "grid": {"left": "3%", "right": "3%", "top": 42, "bottom": 62, "containLabel": True},
