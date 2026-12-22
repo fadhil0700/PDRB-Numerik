@@ -30,12 +30,12 @@ paddingBottom = "1.5rem"
 
 [theme.light]
 primaryColor = "#0F766E"
-backgroundColor = "#F4F8F7"
-secondaryBackgroundColor = "#EBF3F2"
-codeBackgroundColor = "#EBF3F2"
+backgroundColor = "#dfeef7"
+secondaryBackgroundColor = "#e8f3f8"
+codeBackgroundColor = "#e5f1f6"
 textColor = "#0F172A"
 linkColor = "#0F766E"
-borderColor = "#CFE0DD"
+borderColor = "#c8dbe6"
 codeTextColor = "#1E293B"
 greenColor = "#047857"
 blueColor = "#1D4ED8"
@@ -66,8 +66,8 @@ chartSequentialColors = [
     "#115E59",
     "#134E4A",
 ]
-dataframeBorderColor = "#CFE0DD"
-dataframeHeaderBackgroundColor = "#E8F2F0"
+dataframeBorderColor = "#c8dbe6"
+dataframeHeaderBackgroundColor = "#e3eff5"
 dataframeHeaderTextColor = "#0F172A"
 
 [theme.dark]
@@ -113,11 +113,11 @@ dataframeHeaderBackgroundColor = "#14263c"
 dataframeHeaderTextColor = "#E2F0EE"
 
 [theme.light.sidebar]
-backgroundColor = "#F2F7F6"
-secondaryBackgroundColor = "#E4EFED"
-codeBackgroundColor = "#E4EFED"
+backgroundColor = "#e7f2f8"
+secondaryBackgroundColor = "#dcebf4"
+codeBackgroundColor = "#dcebf4"
 textColor = "#0F172A"
-borderColor = "#CFE0DD"
+borderColor = "#c8dbe6"
 primaryColor = "#0F766E"
 linkColor = "#0F766E"
 

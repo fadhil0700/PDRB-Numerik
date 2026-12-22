@@ -11,6 +11,8 @@ File ini mengatur:
 
 from __future__ import annotations
 
+from typing import Any
+
 import pandas as pd
 import streamlit as st
 
@@ -21,6 +23,21 @@ from utils.narrative_engine import buat_penjelasan_lengkap
 from utils.pdrb_engine import format_angka_id, format_nilai_skala
 
 
+def _fmt_persen(val: Any, desimal: int = 2, tanda_plus: bool = False) -> str:
+    """Format nilai persentase dengan aman tanpa menghasilkan akhiran 'None%' atau 'N/A%'."""
+    if val is None or pd.isna(val):
+        return "—"
+    return f"{format_angka_id(float(val), desimal, tanda_plus)}%"
+
+
+def _bersihkan_teks(val: Any, default: str = "—") -> str:
+    """Bersihkan nilai teks dari None/NaN agar tidak tampil mentah sebagai 'None' atau 'nan'."""
+    if val is None or pd.isna(val):
+        return default
+    teks = str(val).strip()
+    return default if not teks or teks.lower() in ("none", "nan") else teks
+
+
 def _render_kpi_subsektor(
     ctx: AppContext,
     sel_sek: str,
@@ -29,8 +46,8 @@ def _render_kpi_subsektor(
     thn_tampil_sub: int,
 ) -> None:
     """Merender 4 kartu KPI utama untuk subsektor terpilih."""
-    spark_adhb = (seri_sub["adhb"] * ctx.faktor_tampil).round(ctx.desimal).tolist()
-    spark_adhk = (seri_sub["adhk"] * ctx.faktor_tampil).round(ctx.desimal).tolist()
+    spark_adhb = (seri_sub["adhb"] * ctx.faktor_tampil).round(ctx.desimal).dropna().tolist()
+    spark_adhk = (seri_sub["adhk"] * ctx.faktor_tampil).round(ctx.desimal).dropna().tolist()
 
     with st.grid(4, gap="small"):
         yoy_b = sub_now.get("yoy_adhb_pct")
@@ -51,18 +68,20 @@ def _render_kpi_subsektor(
             border=True,
             height="stretch",
         )
+        pangsa_pdrb = sub_now.get("pangsa_adhb_pct")
         st.metric(
             f"Pangsa dalam Sektor {sel_sek}",
-            f"{format_angka_id(sub_now.get('pangsa_sektor_pct'), 2)}%",
-            delta=f"{format_angka_id(sub_now.get('pangsa_adhb_pct'), 2)}% dr total PDRB",
+            _fmt_persen(sub_now.get("pangsa_sektor_pct"), 2),
+            delta="—" if pd.isna(pangsa_pdrb) else f"{format_angka_id(pangsa_pdrb, 2)}% dr total PDRB",
             delta_color="off",
             border=True,
             height="stretch",
         )
         laju_i = sub_now.get("laju_ihi_pct")
+        ihi_val = sub_now.get("ihi")
         st.metric(
             "Indeks Harga Implisit (IHI)",
-            format_angka_id(sub_now.get("ihi"), 2),
+            "—" if pd.isna(ihi_val) else format_angka_id(ihi_val, 2),
             delta=None if pd.isna(laju_i) else f"{format_angka_id(laju_i, 2, True)}% inflasi IHI",
             border=True,
             height="stretch",
@@ -73,9 +92,25 @@ def _render_tabel_subsektor(ctx: AppContext, sel_sub: str, seri_sub: pd.DataFram
     """Merender tabel data bersih dan metrik tahunan subsektor."""
     with st.container(border=True):
         st.markdown(f"**Tabel data bersih & metrik subsektor ({ctx.satuan_tampilan})**")
+        if seri_sub.empty:
+            st.info("Belum ada data tahunan untuk subsektor ini.")
+            return
+
         tbl_sub = seri_sub.sort_values("tahun", ascending=False).copy()
-        tbl_sub["adhb_tampil"] = (tbl_sub["adhb"] * ctx.faktor_tampil).round(ctx.desimal)
-        tbl_sub["adhk_tampil"] = (tbl_sub["adhk"] * ctx.faktor_tampil).round(ctx.desimal)
+        tbl_sub["adhb_tampil"] = pd.to_numeric(tbl_sub["adhb"], errors="coerce").mul(ctx.faktor_tampil).round(ctx.desimal)
+        tbl_sub["adhk_tampil"] = pd.to_numeric(tbl_sub["adhk"], errors="coerce").mul(ctx.faktor_tampil).round(ctx.desimal)
+        for num_col in (
+            "pangsa_sektor_pct",
+            "pangsa_adhb_pct",
+            "yoy_adhk_pct",
+            "sog_sektor_pp",
+            "ihi",
+            "laju_ihi_pct",
+        ):
+            if num_col in tbl_sub.columns:
+                tbl_sub[num_col] = pd.to_numeric(tbl_sub[num_col], errors="coerce")
+        tbl_sub["status_angka"] = tbl_sub["status_angka"].map(_bersihkan_teks)
+
         st.dataframe(
             tbl_sub[
                 [
@@ -94,31 +129,43 @@ def _render_tabel_subsektor(ctx: AppContext, sel_sub: str, seri_sub: pd.DataFram
             hide_index=True,
             alt=f"Tabel metrik tahunan subsektor {sel_sub} dalam satuan {ctx.satuan_tampilan}",
             column_config={
-                "tahun": st.column_config.NumberColumn("Tahun", format="%d"),
+                "tahun": st.column_config.NumberColumn("Tahun", format="%d", width="small"),
                 "adhb_tampil": st.column_config.NumberColumn(
                     f"ADHB ({ctx.sat_short})", format=f"%.{ctx.desimal}f"
                 ),
                 "adhk_tampil": st.column_config.NumberColumn(
                     f"ADHK ({ctx.sat_short})", format=f"%.{ctx.desimal}f"
                 ),
-                "pangsa_sektor_pct": st.column_config.NumberColumn("Pangsa Sektor (%)", format="%.2f%%"),
-                "pangsa_adhb_pct": st.column_config.NumberColumn("Pangsa PDRB (%)", format="%.2f%%"),
-                "yoy_adhk_pct": st.column_config.NumberColumn("YoY ADHK (%)", format="%.2f%%"),
-                "sog_sektor_pp": st.column_config.NumberColumn("Kontribusi Sektor (pp)", format="%.2f"),
-                "ihi": st.column_config.NumberColumn("IHI", format="%.2f"),
-                "laju_ihi_pct": st.column_config.NumberColumn("Inflasi IHI (%)", format="%.2f%%"),
-                "status_angka": st.column_config.TextColumn("Status"),
+                "pangsa_sektor_pct": st.column_config.NumberColumn("Pangsa Sektor (%)", format="%.2f%%", width="small"),
+                "pangsa_adhb_pct": st.column_config.NumberColumn("Pangsa PDRB (%)", format="%.2f%%", width="small"),
+                "yoy_adhk_pct": st.column_config.NumberColumn("YoY ADHK (%)", format="%.2f%%", width="small"),
+                "sog_sektor_pp": st.column_config.NumberColumn("Kontribusi Sektor (pp)", format="%.2f", width="small"),
+                "ihi": st.column_config.NumberColumn("IHI", format="%.2f", width="small"),
+                "laju_ihi_pct": st.column_config.NumberColumn("Inflasi IHI (%)", format="%.2f%%", width="small"),
+                "status_angka": st.column_config.TextColumn("Status", width="medium"),
             },
         )
 
 
 def render_subsektor_detail(ctx: AppContext, sel_sek: str, sel_sub: str) -> None:
     """Merender halaman Detail Subsektor (Level 2) untuk `sel_sub` di dalam sektor `sel_sek`."""
-    seri_sub = ctx.sub_df[
-        (ctx.sub_df["kode_sektor"] == sel_sek) & (ctx.sub_df["subsektor"] == sel_sub)
-    ].sort_values("tahun")
-    seri_parent = ctx.sektor_df[ctx.sektor_df["kode_sektor"] == sel_sek].sort_values("tahun")
-    nama_sek_induk = str(seri_parent.iloc[0]["nama_sektor"]) if not seri_parent.empty else sel_sek
+    seri_sub = (
+        pd.DataFrame()
+        if ctx.sub_df.empty
+        else ctx.sub_df[
+            (ctx.sub_df["kode_sektor"] == sel_sek) & (ctx.sub_df["subsektor"] == sel_sub)
+        ].sort_values("tahun")
+    )
+    seri_parent = (
+        pd.DataFrame()
+        if ctx.sektor_df.empty
+        else ctx.sektor_df[ctx.sektor_df["kode_sektor"] == sel_sek].sort_values("tahun")
+    )
+    nama_sek_induk = (
+        _bersihkan_teks(seri_parent.iloc[0].get("nama_sektor"), sel_sek)
+        if not seri_parent.empty
+        else sel_sek
+    )
 
     with st.container(horizontal=True, vertical_alignment="center"):
         if st.button("Kembali ke sektor", icon=":material/arrow_back:", key="btn_back_to_sek"):
@@ -139,16 +186,18 @@ def render_subsektor_detail(ctx: AppContext, sel_sek: str, sel_sub: str) -> None
 
     if seri_sub.empty:
         st.warning("Data subsektor tidak ditemukan pada dataset aktif.")
-        st.stop()
+        return
 
-    kode_sub_val = str(seri_sub.iloc[0]["kode_sub"])
+    kode_sub_val = _bersihkan_teks(seri_sub.iloc[0].get("kode_sub"), sel_sek)
     sub_now_df = seri_sub[seri_sub["tahun"] == ctx.tahun_fokus]
     sub_now = sub_now_df.iloc[0] if not sub_now_df.empty else seri_sub.iloc[-1]
     thn_tampil_sub = int(sub_now["tahun"])
 
+    metode_tampil = _bersihkan_teks(sub_now.get("metode_hitung"), "Langsung")
+    status_tampil = _bersihkan_teks(sub_now.get("status_angka"))
     st.markdown(
         f":primary-badge[Sektor {sel_sek}] :blue-badge[Sub {kode_sub_val}] "
-        f":gray-badge[{sub_now['metode_hitung']}] :gray-badge[Status {thn_tampil_sub}: {sub_now['status_angka']}]"
+        f":gray-badge[{metode_tampil}] :gray-badge[Status {thn_tampil_sub}: {status_tampil}]"
     )
 
     _render_kpi_subsektor(ctx, sel_sek, seri_sub, sub_now, thn_tampil_sub)

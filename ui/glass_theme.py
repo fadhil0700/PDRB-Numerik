@@ -19,39 +19,40 @@ def inject_glass_theme() -> None:
 [data-testid="stSidebar"],
 [data-testid="stHeader"],
 [data-testid="stPopoverBody"] {
-    --glass-bg-1: light-dark(#e6f1fa, #050a14);
-    --glass-bg-2: light-dark(#edf6f7, #081320);
-    --glass-bg-3: light-dark(#eceffa, #071019);
-    --glass-orb-1: light-dark(rgba(20, 184, 166, 0.26), rgba(45, 212, 191, 0.34));
-    --glass-orb-2: light-dark(rgba(59, 130, 246, 0.24), rgba(56, 130, 246, 0.32));
-    --glass-orb-3: light-dark(rgba(139, 92, 246, 0.18), rgba(139, 92, 246, 0.26));
-    --glass-orb-4: light-dark(rgba(16, 185, 129, 0.20), rgba(16, 185, 129, 0.24));
+    --glass-bg-1: light-dark(#d8eaf8, #050a14);
+    --glass-bg-2: light-dark(#e3f2f3, #081320);
+    --glass-bg-3: light-dark(#e2e7fb, #071019);
+    --glass-orb-1: light-dark(rgba(20, 184, 166, 0.34), rgba(45, 212, 191, 0.34));
+    --glass-orb-2: light-dark(rgba(59, 130, 246, 0.32), rgba(56, 130, 246, 0.32));
+    --glass-orb-3: light-dark(rgba(139, 92, 246, 0.24), rgba(139, 92, 246, 0.26));
+    --glass-orb-4: light-dark(rgba(16, 185, 129, 0.26), rgba(16, 185, 129, 0.24));
 
-    --glass-card-top: light-dark(rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.14));
-    --glass-card-mid: light-dark(rgba(255, 255, 255, 0.56), rgba(255, 255, 255, 0.05));
-    --glass-card-bot: light-dark(rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.09));
+    --glass-card-top: light-dark(rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.14));
+    --glass-card-mid: light-dark(rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.05));
+    --glass-card-bot: light-dark(rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0.09));
 
-    --glass-card-hover-top: light-dark(rgba(255, 255, 255, 0.90), rgba(255, 255, 255, 0.20));
-    --glass-card-hover-mid: light-dark(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.08));
-    --glass-card-hover-bot: light-dark(rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.13));
+    --glass-card-hover-top: light-dark(rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.20));
+    --glass-card-hover-mid: light-dark(rgba(255, 255, 255, 0.54), rgba(255, 255, 255, 0.08));
+    --glass-card-hover-bot: light-dark(rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.13));
 
-    --glass-sidebar-top: light-dark(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.10));
-    --glass-sidebar-bot: light-dark(rgba(241, 247, 252, 0.58), rgba(14, 24, 38, 0.42));
-    --glass-header-bg: light-dark(rgba(240, 247, 252, 0.65), rgba(7, 14, 26, 0.36));
+    --glass-sidebar-top: light-dark(rgba(255, 255, 255, 0.56), rgba(255, 255, 255, 0.10));
+    --glass-sidebar-bot: light-dark(rgba(236, 246, 252, 0.44), rgba(14, 24, 38, 0.42));
+    --glass-header-bg: light-dark(rgba(236, 246, 253, 0.52), rgba(7, 14, 26, 0.36));
 
-    --glass-control-bg: light-dark(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.09));
-    --glass-control-hover: light-dark(rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.17));
-    --glass-popover-bg: light-dark(rgba(255, 255, 255, 0.92), rgba(12, 22, 36, 0.82));
+    --glass-control-bg: light-dark(rgba(255, 255, 255, 0.56), rgba(255, 255, 255, 0.09));
+    --glass-control-hover: light-dark(rgba(255, 255, 255, 0.80), rgba(255, 255, 255, 0.17));
+    --glass-popover-bg: light-dark(rgba(255, 255, 255, 0.88), rgba(12, 22, 36, 0.82));
 
-    --glass-border: light-dark(rgba(15, 118, 110, 0.20), rgba(255, 255, 255, 0.22));
-    --glass-border-hover: light-dark(rgba(15, 118, 110, 0.46), rgba(255, 255, 255, 0.42));
-    --glass-border-subtle: light-dark(rgba(15, 118, 110, 0.14), rgba(255, 255, 255, 0.14));
+    --glass-border: light-dark(rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.22));
+    --glass-border-hover: light-dark(rgba(15, 118, 110, 0.38), rgba(255, 255, 255, 0.42));
+    --glass-border-subtle: light-dark(rgba(15, 45, 75, 0.12), rgba(255, 255, 255, 0.14));
+    --glass-outer-ring: light-dark(rgba(15, 45, 75, 0.08), rgba(255, 255, 255, 0.04));
     --glass-specular-top: light-dark(rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.36));
-    --glass-specular-bottom: light-dark(rgba(15, 23, 42, 0.06), rgba(255, 255, 255, 0.08));
+    --glass-specular-bottom: light-dark(rgba(15, 45, 75, 0.06), rgba(255, 255, 255, 0.08));
 
-    --glass-shadow-color: light-dark(rgba(15, 23, 42, 0.08), rgba(0, 0, 0, 0.34));
-    --glass-shadow-hover-color: light-dark(rgba(15, 23, 42, 0.14), rgba(0, 0, 0, 0.44));
-    --glass-glow-hover: light-dark(rgba(15, 118, 110, 0.12), rgba(45, 212, 191, 0.14));
+    --glass-shadow-color: light-dark(rgba(15, 35, 66, 0.10), rgba(0, 0, 0, 0.34));
+    --glass-shadow-hover-color: light-dark(rgba(15, 35, 66, 0.16), rgba(0, 0, 0, 0.44));
+    --glass-glow-hover: light-dark(rgba(14, 165, 233, 0.14), rgba(45, 212, 191, 0.14));
 
     --glass-primary-1: light-dark(rgba(15, 118, 110, 0.92), rgba(20, 184, 166, 0.86));
     --glass-primary-2: light-dark(rgba(2, 132, 199, 0.88), rgba(14, 165, 233, 0.82));
@@ -176,7 +177,10 @@ def inject_glass_theme() -> None:
 
 [data-testid="stSidebar"] {
     border-right: 1px solid var(--glass-border) !important;
-    box-shadow: 6px 0 32px var(--glass-shadow-color), inset -1px 0 0 var(--glass-specular-bottom);
+    box-shadow:
+        6px 0 32px var(--glass-shadow-color),
+        1px 0 0 var(--glass-outer-ring),
+        inset -1px 0 0 var(--glass-specular-bottom);
 }
 
 /* 5. Kartu Liquid Glass (DOM aktual Streamlit 1.68) */
@@ -197,6 +201,7 @@ def inject_glass_theme() -> None:
     border-radius: 20px !important;
     box-shadow:
         0 12px 34px var(--glass-shadow-color),
+        0 0 0 1px var(--glass-outer-ring),
         inset 0 1.5px 0 var(--glass-specular-top),
         inset 0 -1px 0 var(--glass-specular-bottom) !important;
     transition:
@@ -219,6 +224,7 @@ def inject_glass_theme() -> None:
     border-color: var(--glass-border-hover) !important;
     box-shadow:
         0 18px 42px var(--glass-shadow-hover-color),
+        0 0 0 1px var(--glass-outer-ring),
         0 0 24px var(--glass-glow-hover),
         inset 0 1.5px 0 var(--glass-specular-top),
         inset 0 -1px 0 var(--glass-specular-bottom) !important;
@@ -270,7 +276,9 @@ def inject_glass_theme() -> None:
     backdrop-filter: blur(18px) saturate(170%) !important;
     -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
     border: 1px solid var(--glass-border) !important;
-    box-shadow: inset 0 1px 0 var(--glass-specular-top) !important;
+    box-shadow:
+        0 0 0 1px var(--glass-outer-ring),
+        inset 0 1px 0 var(--glass-specular-top) !important;
 }
 
 [data-testid="stBaseButton-secondary"]:hover {
@@ -302,7 +310,9 @@ def inject_glass_theme() -> None:
     -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
     border: 1px solid var(--glass-border) !important;
     border-radius: 14px !important;
-    box-shadow: inset 0 1px 0 var(--glass-specular-top);
+    box-shadow:
+        0 0 0 1px var(--glass-outer-ring),
+        inset 0 1px 0 var(--glass-specular-top);
 }
 
 [data-testid="stButtonGroup"] [data-baseweb="button-group"],
@@ -313,7 +323,9 @@ def inject_glass_theme() -> None:
     border: 1px solid var(--glass-border) !important;
     border-radius: 14px !important;
     padding: 3px !important;
-    box-shadow: inset 0 1px 0 var(--glass-specular-top);
+    box-shadow:
+        0 0 0 1px var(--glass-outer-ring),
+        inset 0 1px 0 var(--glass-specular-top);
 }
 
 [data-testid="stBaseButton-segmented_control"] {
@@ -393,7 +405,9 @@ pre code {
     border-radius: 16px !important;
     overflow: hidden !important;
     border: 1px solid var(--glass-border) !important;
-    box-shadow: 0 10px 28px var(--glass-shadow-color);
+    box-shadow:
+        0 10px 28px var(--glass-shadow-color),
+        0 0 0 1px var(--glass-outer-ring);
 }
 
 /* 7d. Rumus KaTeX / st.latex kontras tajam di Light maupun Dark */
@@ -414,7 +428,10 @@ pre code {
     -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
     border: 1px solid var(--glass-border) !important;
     border-radius: 18px !important;
-    box-shadow: 0 18px 42px var(--glass-shadow-hover-color), inset 0 1px 0 var(--glass-specular-top) !important;
+    box-shadow:
+        0 18px 42px var(--glass-shadow-hover-color),
+        0 0 0 1px var(--glass-outer-ring),
+        inset 0 1px 0 var(--glass-specular-top) !important;
 }
 
 [data-testid="stExpander"] {
@@ -428,7 +445,79 @@ pre code {
     -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
     border: 1px solid var(--glass-border) !important;
     border-radius: 18px !important;
-    box-shadow: 0 12px 34px var(--glass-shadow-color), inset 0 1px 0 var(--glass-specular-top) !important;
+    box-shadow:
+        0 12px 34px var(--glass-shadow-color),
+        0 0 0 1px var(--glass-outer-ring),
+        inset 0 1.5px 0 var(--glass-specular-top),
+        inset 0 -1px 0 var(--glass-specular-bottom) !important;
+    overflow: hidden !important;
+}
+
+[data-testid="stExpander"] details {
+    border: none !important;
+    background: transparent !important;
+}
+
+/* 7e. Alert, file uploader dropzone, dan tabs bergaya Liquid Glass */
+[data-testid="stAlert"] {
+    border-radius: 16px !important;
+    backdrop-filter: blur(16px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(160%) !important;
+    border: 1px solid var(--glass-border-subtle) !important;
+    box-shadow:
+        0 8px 24px var(--glass-shadow-color),
+        inset 0 1px 0 var(--glass-specular-top) !important;
+}
+
+[data-testid="stFileUploaderDropzone"] {
+    background: var(--glass-control-bg) !important;
+    backdrop-filter: blur(18px) saturate(170%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
+    border: 1.5px dashed var(--glass-border-hover) !important;
+    border-radius: 16px !important;
+    box-shadow:
+        0 8px 24px var(--glass-shadow-color),
+        inset 0 1px 0 var(--glass-specular-top) !important;
+    transition: background 180ms ease, border-color 180ms ease !important;
+}
+
+[data-testid="stFileUploaderDropzone"]:hover {
+    background: var(--glass-control-hover) !important;
+}
+
+[data-testid="stTabs"] [data-baseweb="tab-list"] {
+    background: var(--glass-control-bg) !important;
+    backdrop-filter: blur(18px) saturate(170%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
+    border: 1px solid var(--glass-border) !important;
+    border-radius: 14px !important;
+    padding: 4px !important;
+    gap: 4px !important;
+    box-shadow:
+        0 0 0 1px var(--glass-outer-ring),
+        inset 0 1px 0 var(--glass-specular-top) !important;
+}
+
+[data-testid="stTabs"] [data-baseweb="tab"] {
+    border-radius: 10px !important;
+    color: var(--glass-text-muted) !important;
+    padding: 0.45rem 0.9rem !important;
+    transition: background 150ms ease, color 150ms ease !important;
+}
+
+[data-testid="stTabs"] [data-baseweb="tab"]:hover {
+    background: var(--glass-seg-hover) !important;
+    color: var(--glass-text) !important;
+}
+
+[data-testid="stTabs"] [data-baseweb="tab"][aria-selected="true"] {
+    background: linear-gradient(135deg, var(--glass-primary-1) 0%, var(--glass-primary-2) 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 14px var(--glass-primary-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.36) !important;
+}
+
+[data-testid="stTabs"] [data-baseweb="tab-highlight"] {
+    display: none !important;
 }
 
 /* 8. Hormati preferensi aksesibilitas reduced-motion */
@@ -439,7 +528,9 @@ pre code {
     [data-testid="stMetric"],
     [data-testid="stBaseButton-secondary"],
     [data-testid="stBaseButton-primary"],
-    [data-testid="stBaseButton-segmented_control"] {
+    [data-testid="stBaseButton-segmented_control"],
+    [data-testid="stFileUploaderDropzone"],
+    [data-testid="stTabs"] [data-baseweb="tab"] {
         animation: none !important;
         transition: none !important;
         transform: none !important;

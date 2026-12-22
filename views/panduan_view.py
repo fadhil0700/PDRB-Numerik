@@ -397,7 +397,7 @@ RUMUS_MATEMATIKA_ITEMS: list[dict[str, object]] = [
         "badge": "Agregasi",
         "badge_color": "primary",
         "formulas": [
-            r"\text{PDRB}_{i,t} = \sum_{j=1}^{m_i} \text{NTB}_{i,j,t}, \qquad \text{PDRB}_{\text{Total},t} = \sum_{i=1}^{17} \text{PDRB}_{i,t}",
+            r"\begin{aligned} \text{PDRB}_{i,t} &= \sum_{j=1}^{m_i} \text{NTB}_{i,j,t} \\ \text{PDRB}_{\text{Total},t} &= \sum_{i=1}^{17} \text{PDRB}_{i,t} \end{aligned}",
         ],
         "keterangan": (
             r"$\text{NTB}_{i,j,t}$ = Nilai Tambah Bruto subsektor ke-$j$ pada sektor ke-$i$ tahun $t$; "
@@ -434,7 +434,7 @@ RUMUS_MATEMATIKA_ITEMS: list[dict[str, object]] = [
         "badge": "Harga",
         "badge_color": "orange",
         "formulas": [
-            r"\text{IHI}_{i,t} = \frac{\text{ADHB}_{i,t}}{\text{ADHK}_{i,t}} \times 100, \qquad \pi_{i,t} = \frac{\text{IHI}_{i,t} - \text{IHI}_{i,t-1}}{\text{IHI}_{i,t-1}} \times 100\%",
+            r"\begin{aligned} \text{IHI}_{i,t} &= \frac{\text{ADHB}_{i,t}}{\text{ADHK}_{i,t}} \times 100 \\ \pi_{i,t} &= \frac{\text{IHI}_{i,t} - \text{IHI}_{i,t-1}}{\text{IHI}_{i,t-1}} \times 100\% \end{aligned}",
         ],
         "keterangan": (
             r"$\text{IHI}_{i,t}$ = rasio tingkat harga rata-rata sektor ke-$i$ pada tahun $t$ terhadap tahun dasar (2010 = 100); "
@@ -470,8 +470,7 @@ RUMUS_MATEMATIKA_ITEMS: list[dict[str, object]] = [
         "badge": "Derivasi BPS",
         "badge_color": "primary",
         "formulas": [
-            r"\text{ADHB}_t = Q_t \cdot P_t \cdot r_{\text{NTB}}, \qquad \text{ADHK}_t = Q_t \cdot P_0 \cdot r_{\text{NTB}}",
-            r"\text{ADHK}_t = \text{ADHK}_0 \times \frac{I_{Q,t}}{100}",
+            r"\begin{aligned} \text{ADHB}_t &= Q_t \cdot P_t \cdot r_{\text{NTB}} \\ \text{ADHK}_t &= Q_t \cdot P_0 \cdot r_{\text{NTB}} \\ \text{ADHK}_t &= \text{ADHK}_0 \times \frac{I_{Q,t}}{100} \end{aligned}",
         ],
         "keterangan": (
             r"$Q_t$ = kuantitas produksi tahun $t$; $P_t$ = harga tahun berjalan; $P_0$ = harga tahun dasar 2010; "
@@ -483,8 +482,7 @@ RUMUS_MATEMATIKA_ITEMS: list[dict[str, object]] = [
         "badge": "Derivasi BPS",
         "badge_color": "orange",
         "formulas": [
-            r"\text{ADHK}_t = \frac{\text{ADHB}_t}{\text{IHI}_t / 100}, \qquad \text{NTB}_t = \text{Output}_t - \text{KA}_t",
-            r"\text{NTB}_t = \text{BP} + \text{SU} + \text{Penyusutan} + \text{Pajak Neto}",
+            r"\begin{aligned} \text{ADHK}_t &= \frac{\text{ADHB}_t}{\text{IHI}_t / 100} \\ \text{NTB}_t &= \text{Output}_t - \text{KA}_t \\ \text{NTB}_t &= \text{BP} + \text{SU} + \text{Penyusutan} + \text{Pajak Neto} \end{aligned}",
         ],
         "keterangan": (
             r"Deflasi menurunkan ADHB ke ADHK memakai $\text{IHI}_t$ (kebalikannya Reflasi: $\text{ADHB}_t = \text{ADHK}_t \times \text{IHI}_t / 100$); "

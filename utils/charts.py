@@ -85,10 +85,11 @@ def _subtle_split_line(c: dict[str, str]) -> dict[str, Any]:
 
 
 def _legend_top(c: dict[str, str], **kwargs: Any) -> dict[str, Any]:
-    """Konfigurasi legenda atas dengan teks terang dan mudah terbaca."""
+    """Konfigurasi legenda kiri atas agar tidak bertabrakan dengan toolbar hover ECharts."""
     return {
-        "top": 2,
-        "itemGap": 18,
+        "left": 0,
+        "top": 0,
+        "itemGap": 16,
         "itemWidth": 12,
         "itemHeight": 10,
         "icon": "roundRect",
@@ -168,7 +169,7 @@ def render_tren_adhb_adhk(
             valueFormatter=fmt_num,
         ),
         "legend": _legend_top(c),
-        "grid": {"left": "3%", "right": "3%", "top": 46, "bottom": 24, "containLabel": True},
+        "grid": {"left": "3%", "right": "3%", "top": 48, "bottom": 24, "containLabel": True},
         "dataset": {"source": plot_df},
         "xAxis": {
             "type": "category",
@@ -562,8 +563,21 @@ def render_kuadran_sektor(
             "textBorderWidth": 0,
         },
         "data": [
-            {"xAxis": avg_pangsa, "label": {"formatter": f"Rata-rata pangsa {avg_pangsa:.2f}%", "position": "insideEndTop"}},
-            {"yAxis": avg_yoy, "label": {"formatter": f"Rata-rata YoY {avg_yoy:.2f}%", "position": "insideEndTop"}},
+            {
+                "xAxis": avg_pangsa,
+                "label": {
+                    "formatter": f"Rata-rata pangsa {avg_pangsa:.2f}%",
+                    "position": "insideEndTop",
+                    "distance": [0, 6],
+                },
+            },
+            {
+                "yAxis": avg_yoy,
+                "label": {
+                    "formatter": f"Rata-rata YoY {avg_yoy:.2f}%",
+                    "position": "insideEndTop",
+                },
+            },
         ],
     }
 
@@ -725,7 +739,7 @@ def render_komparasi_riwayat(
             valueFormatter=f"%,.{desimal}f",
         ),
         "legend": _legend_top(c),
-        "grid": {"left": "3%", "right": "3%", "top": 46, "bottom": 24, "containLabel": True},
+        "grid": {"left": "3%", "right": "3%", "top": 48, "bottom": 24, "containLabel": True},
         "dataset": {"source": plot_df},
         "xAxis": {
             "type": "category",
@@ -831,7 +845,7 @@ def render_komparasi_sektor_grouped(
             valueFormatter=fmt_tip,
         ),
         "legend": _legend_top(c),
-        "grid": {"left": "3%", "right": "3%", "top": 46, "bottom": 62, "containLabel": True},
+        "grid": {"left": "3%", "right": "3%", "top": 48, "bottom": 62, "containLabel": True},
         "dataset": {"source": plot_df},
         "xAxis": {
             "type": "category",

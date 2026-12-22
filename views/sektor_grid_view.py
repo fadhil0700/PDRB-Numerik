@@ -38,6 +38,19 @@ def _filter_sektor(ctx: AppContext, filter_kelompok: str, cari_teks: str) -> pd.
     return sek_view
 
 
+def _format_yoy_md(yoy_val: object) -> str:
+    """Format nilai pertumbuhan YoY dengan warna semantik yang rapi untuk kartu sektor."""
+    if yoy_val is None or pd.isna(yoy_val):
+        return "**—**"
+    yoy_num = float(yoy_val)
+    yoy_txt = f"{format_angka_id(yoy_num, 2, True)}%"
+    if yoy_num > 0:
+        return f":green[**{yoy_txt}**]"
+    if yoy_num < 0:
+        return f":red[**{yoy_txt}**]"
+    return f"**{yoy_txt}**"
+
+
 def _render_kartu_sektor(ctx: AppContext, row_s: pd.Series) -> None:
     """Merender satu kartu kategori sektor lengkap dengan metrik ringkas dan tombol detail."""
     kode = str(row_s["kode_sektor"])
@@ -59,18 +72,32 @@ def _render_kartu_sektor(ctx: AppContext, row_s: pd.Series) -> None:
         if a["tingkat"] in ("tinggi", "sedang") and a["tahun"] == str(ctx.tahun_fokus)
     )
 
+    adhb_txt = format_nilai_skala(row_s["adhb"], ctx.snap["satuan_input"], ctx.satuan_tampilan, ctx.desimal)
+    adhk_txt = format_nilai_skala(row_s["adhk"], ctx.snap["satuan_input"], ctx.satuan_tampilan, ctx.desimal)
+    pangsa_val = row_s.get("pangsa_adhb_pct")
+    pangsa_txt = f"{format_angka_id(pangsa_val, 2)}%" if pangsa_val is not None and not pd.isna(pangsa_val) else "—"
+    yoy_md = _format_yoy_md(row_s.get("yoy_adhk_pct"))
+
     with st.container(border=True, height="stretch"):
-        st.markdown(f"**{icon_txt} {kode}. {nama_card}**")
+        st.markdown(f"##### {icon_txt} {kode}. {nama_card}", anchors=False)
+
         badge_line = kelompok_badge(str(row_s["kelompok_makro"]))
         if n_warn > 0:
             badge_line += f" :orange-badge[{n_warn} anomali]"
         st.markdown(badge_line)
-        st.markdown(
-            f"ADHB: **{format_nilai_skala(row_s['adhb'], ctx.snap['satuan_input'], ctx.satuan_tampilan, ctx.desimal)}**  \n"
-            f"ADHK: **{format_nilai_skala(row_s['adhk'], ctx.snap['satuan_input'], ctx.satuan_tampilan, ctx.desimal)}**  \n"
-            f"Pangsa: **{format_angka_id(row_s.get('pangsa_adhb_pct'), 2)}%** · "
-            f"YoY: **{format_angka_id(row_s.get('yoy_adhk_pct'), 2, True)}%**"
-        )
+
+        with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
+            st.markdown(":gray[ADHB]", width="content")
+            st.markdown(f"**{adhb_txt}**", width="content")
+
+        with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
+            st.markdown(":gray[ADHK]", width="content")
+            st.markdown(f"**{adhk_txt}**", width="content")
+
+        with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
+            st.markdown(f":gray[Pangsa] **{pangsa_txt}**", width="content")
+            st.markdown(f":gray[YoY] {yoy_md}", width="content")
+
         st.caption(f"{int(row_s['jml_subsektor'])} subsektor terdata")
         st.space("stretch")
         if st.button(
@@ -113,10 +140,18 @@ def render_sektor_grid(ctx: AppContext) -> None:
             key="home_search",
         )
 
+    sek_total = len(ctx.sektor_df[ctx.sektor_df["tahun"] == ctx.tahun_fokus])
     sek_view = _filter_sektor(ctx, filter_kelompok, cari_teks)
 
+    if filter_kelompok != "Semua" or cari_teks.strip():
+        st.caption(f"Menampilkan {len(sek_view)} dari {sek_total} kategori sektor.")
+
     if sek_view.empty:
-        st.info("Tidak ada sektor yang cocok dengan filter pencarian.")
+        st.info(
+            "Ubah kata kunci pencarian atau pilih kelompok **Semua** untuk menampilkan kembali seluruh kategori sektor.",
+            title="Sektor tidak ditemukan",
+            icon=":material/search_off:",
+        )
     else:
         with st.grid(3, gap="small"):
             for _, row_s in sek_view.iterrows():
