@@ -1,53 +1,93 @@
-"""Lapisan tema Frosted Glassmorphism (Obsidian-Emerald Dark & Frosted-Mint Light) untuk Streamlit 1.68."""
+"""Lapisan tema iPhone Liquid Glass (Frosted Glassmorphism adaptif Dark & Light) untuk Streamlit 1.68."""
 
 from __future__ import annotations
 
 import streamlit as st
 
 _DARK_TOKENS = """
+    /* Wallpaper aurora bercahaya agar efek blur kaca (backdrop-filter) terlihat nyata */
     --glass-app-bg:
-        radial-gradient(62% 48% at 10% 4%, rgba(20, 184, 166, 0.14) 0%, rgba(20, 184, 166, 0.0) 70%),
-        radial-gradient(50% 46% at 92% 16%, rgba(14, 165, 233, 0.09) 0%, rgba(14, 165, 233, 0.0) 72%),
-        radial-gradient(58% 52% at 78% 96%, rgba(16, 185, 129, 0.10) 0%, rgba(16, 185, 129, 0.0) 70%),
-        linear-gradient(180deg, #080d10 0%, #0a1216 100%);
-    --glass-surface: rgba(16, 26, 31, 0.62);
-    --glass-surface-hover: rgba(20, 34, 40, 0.72);
-    --glass-sidebar-bg: rgba(11, 18, 22, 0.74);
-    --glass-header-bg: rgba(8, 13, 16, 0.56);
-    --glass-control-bg: rgba(16, 26, 31, 0.68);
-    --glass-control-hover: rgba(24, 39, 46, 0.82);
-    --glass-popover-bg: rgba(15, 24, 29, 0.88);
-    --glass-border: rgba(148, 210, 200, 0.16);
-    --glass-border-hover: rgba(45, 212, 191, 0.42);
-    --glass-border-subtle: rgba(148, 210, 200, 0.11);
-    --glass-inner-highlight: rgba(255, 255, 255, 0.06);
-    --glass-inner-highlight-hover: rgba(255, 255, 255, 0.10);
-    --glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.30);
-    --glass-shadow-hover: 0 12px 34px rgba(0, 0, 0, 0.38);
-    --glass-btn-primary-shadow: 0 6px 20px rgba(20, 184, 166, 0.24);
+        radial-gradient(52% 44% at 12% 8%, rgba(45, 212, 191, 0.34) 0%, rgba(45, 212, 191, 0.0) 68%),
+        radial-gradient(48% 46% at 88% 12%, rgba(56, 130, 246, 0.32) 0%, rgba(56, 130, 246, 0.0) 68%),
+        radial-gradient(54% 48% at 76% 88%, rgba(139, 92, 246, 0.26) 0%, rgba(139, 92, 246, 0.0) 70%),
+        radial-gradient(46% 44% at 18% 84%, rgba(16, 185, 129, 0.24) 0%, rgba(16, 185, 129, 0.0) 68%),
+        linear-gradient(160deg, #050a14 0%, #081320 48%, #071019 100%);
+
+    /* Permukaan kaca cair (Liquid Glass) yang benar-benar transparan */
+    --glass-card-bg: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.14) 0%,
+        rgba(255, 255, 255, 0.05) 55%,
+        rgba(255, 255, 255, 0.09) 100%
+    );
+    --glass-card-bg-hover: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.20) 0%,
+        rgba(255, 255, 255, 0.08) 55%,
+        rgba(255, 255, 255, 0.13) 100%
+    );
+    --glass-sidebar-bg: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.10) 0%,
+        rgba(14, 24, 38, 0.42) 100%
+    );
+    --glass-header-bg: rgba(7, 14, 26, 0.36);
+    --glass-control-bg: rgba(255, 255, 255, 0.09);
+    --glass-control-hover: rgba(255, 255, 255, 0.17);
+    --glass-popover-bg: rgba(12, 22, 36, 0.72);
+
+    /* Tepi cahaya kaca (specular rim) khas iOS Liquid Glass */
+    --glass-border: rgba(255, 255, 255, 0.22);
+    --glass-border-hover: rgba(255, 255, 255, 0.42);
+    --glass-border-subtle: rgba(255, 255, 255, 0.14);
+    --glass-specular-top: rgba(255, 255, 255, 0.36);
+    --glass-specular-bottom: rgba(255, 255, 255, 0.08);
+    --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.34);
+    --glass-shadow-hover: 0 18px 44px rgba(0, 0, 0, 0.44), 0 0 24px rgba(45, 212, 191, 0.14);
+    --glass-primary-bg: linear-gradient(135deg, rgba(20, 184, 166, 0.86) 0%, rgba(14, 165, 233, 0.82) 100%);
+    --glass-primary-shadow: 0 8px 24px rgba(20, 184, 166, 0.35);
 """
 
 _LIGHT_TOKENS = """
+    /* Wallpaper aurora pastel terang khas iOS Light Glass */
     --glass-app-bg:
-        radial-gradient(60% 46% at 10% 4%, rgba(15, 118, 110, 0.085) 0%, rgba(15, 118, 110, 0.0) 70%),
-        radial-gradient(48% 44% at 92% 14%, rgba(14, 165, 233, 0.065) 0%, rgba(14, 165, 233, 0.0) 72%),
-        radial-gradient(56% 50% at 80% 96%, rgba(16, 185, 129, 0.075) 0%, rgba(16, 185, 129, 0.0) 70%),
-        linear-gradient(180deg, #f4f8f7 0%, #edf4f3 100%);
-    --glass-surface: rgba(255, 255, 255, 0.72);
-    --glass-surface-hover: rgba(255, 255, 255, 0.86);
-    --glass-sidebar-bg: rgba(242, 247, 246, 0.78);
-    --glass-header-bg: rgba(244, 248, 247, 0.64);
-    --glass-control-bg: rgba(255, 255, 255, 0.78);
-    --glass-control-hover: rgba(255, 255, 255, 0.94);
-    --glass-popover-bg: rgba(255, 255, 255, 0.92);
-    --glass-border: rgba(15, 118, 110, 0.16);
-    --glass-border-hover: rgba(15, 118, 110, 0.40);
-    --glass-border-subtle: rgba(15, 118, 110, 0.11);
-    --glass-inner-highlight: rgba(255, 255, 255, 0.85);
-    --glass-inner-highlight-hover: rgba(255, 255, 255, 0.96);
-    --glass-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
-    --glass-shadow-hover: 0 12px 28px rgba(15, 23, 42, 0.10);
-    --glass-btn-primary-shadow: 0 6px 18px rgba(15, 118, 110, 0.20);
+        radial-gradient(52% 44% at 10% 8%, rgba(45, 212, 191, 0.30) 0%, rgba(45, 212, 191, 0.0) 68%),
+        radial-gradient(48% 46% at 90% 12%, rgba(96, 165, 250, 0.28) 0%, rgba(96, 165, 250, 0.0) 68%),
+        radial-gradient(54% 48% at 78% 88%, rgba(167, 139, 250, 0.22) 0%, rgba(167, 139, 250, 0.0) 70%),
+        radial-gradient(46% 44% at 16% 84%, rgba(52, 211, 153, 0.22) 0%, rgba(52, 211, 153, 0.0) 68%),
+        linear-gradient(160deg, #e7f2f8 0%, #eef6f7 50%, #edf1fb 100%);
+
+    --glass-card-bg: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.68) 0%,
+        rgba(255, 255, 255, 0.40) 55%,
+        rgba(255, 255, 255, 0.54) 100%
+    );
+    --glass-card-bg-hover: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.82) 0%,
+        rgba(255, 255, 255, 0.56) 55%,
+        rgba(255, 255, 255, 0.68) 100%
+    );
+    --glass-sidebar-bg: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.58) 0%,
+        rgba(255, 255, 255, 0.36) 100%
+    );
+    --glass-header-bg: rgba(240, 247, 252, 0.45);
+    --glass-control-bg: rgba(255, 255, 255, 0.56);
+    --glass-control-hover: rgba(255, 255, 255, 0.82);
+    --glass-popover-bg: rgba(255, 255, 255, 0.78);
+
+    --glass-border: rgba(255, 255, 255, 0.75);
+    --glass-border-hover: rgba(15, 118, 110, 0.42);
+    --glass-border-subtle: rgba(255, 255, 255, 0.55);
+    --glass-specular-top: rgba(255, 255, 255, 0.96);
+    --glass-specular-bottom: rgba(15, 23, 42, 0.05);
+    --glass-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    --glass-shadow-hover: 0 16px 38px rgba(15, 23, 42, 0.13);
+    --glass-primary-bg: linear-gradient(135deg, rgba(15, 118, 110, 0.90) 0%, rgba(2, 132, 199, 0.86) 100%);
+    --glass-primary-shadow: 0 8px 20px rgba(15, 118, 110, 0.25);
 """
 
 
@@ -64,18 +104,18 @@ def _detect_theme_type() -> str | None:
 
 
 def inject_glass_theme() -> None:
-    """Suntikkan CSS Frosted Glassmorphism adaptif untuk dark & light mode via st.html."""
+    """Suntikkan CSS iPhone Liquid Glass untuk Streamlit 1.68 (menargetkan DOM aktual)."""
     theme_type = _detect_theme_type()
 
     if theme_type == "light":
-        token_css = f":root, [data-testid='stAppViewContainer'] {{{_LIGHT_TOKENS}}}"
+        token_css = f":root, [data-testid='stApp'], [data-testid='stAppViewContainer'] {{{_LIGHT_TOKENS}}}"
     elif theme_type == "dark":
-        token_css = f":root, [data-testid='stAppViewContainer'] {{{_DARK_TOKENS}}}"
+        token_css = f":root, [data-testid='stApp'], [data-testid='stAppViewContainer'] {{{_DARK_TOKENS}}}"
     else:
         token_css = (
-            f":root, [data-testid='stAppViewContainer'] {{{_DARK_TOKENS}}}\n"
+            f":root, [data-testid='stApp'], [data-testid='stAppViewContainer'] {{{_DARK_TOKENS}}}\n"
             f"@media (prefers-color-scheme: light) {{\n"
-            f"  :root, [data-testid='stAppViewContainer'] {{{_LIGHT_TOKENS}}}\n"
+            f"  :root, [data-testid='stApp'], [data-testid='stAppViewContainer'] {{{_LIGHT_TOKENS}}}\n"
             f"}}"
         )
 
@@ -84,80 +124,95 @@ def inject_glass_theme() -> None:
 {token_css}
 
 @keyframes glassFadeIn {{
-    from {{
-        opacity: 0;
-        transform: translateY(4px);
-    }}
-    to {{
-        opacity: 1;
-        transform: translateY(0);
-    }}
+    from {{ opacity: 0; transform: translateY(6px); }}
+    to {{ opacity: 1; transform: translateY(0); }}
 }}
 
-/* Latar belakang kanvas dengan ambient emerald-teal mesh glow */
+/* 1. Kanvas latar aurora penuh agar efek blur kaca terlihat hidup */
+[data-testid="stApp"],
 [data-testid="stAppViewContainer"] {{
     background: var(--glass-app-bg) !important;
     background-attachment: fixed !important;
 }}
 
-/* Header atas frosted translucent */
+/* 2. Header atas transparan dengan frosted blur */
 [data-testid="stHeader"] {{
     background: var(--glass-header-bg) !important;
-    backdrop-filter: blur(12px) saturate(130%);
-    -webkit-backdrop-filter: blur(12px) saturate(130%);
-    border-bottom: 1px solid var(--glass-border-subtle);
+    backdrop-filter: blur(22px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+    border-bottom: 1px solid var(--glass-border-subtle) !important;
 }}
 
-/* Transisi masuk halus untuk konten utama */
+/* 3. Animasi masuk halus konten utama */
 [data-testid="stMainBlockContainer"] {{
-    animation: glassFadeIn 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: glassFadeIn 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }}
 
-/* Sidebar frosted glass */
+/* 4. Sidebar bergaya panel Liquid Glass iOS */
+[data-testid="stSidebar"],
 [data-testid="stSidebar"] > div:first-child {{
     background: var(--glass-sidebar-bg) !important;
-    backdrop-filter: blur(18px) saturate(140%);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
-    border-right: 1px solid var(--glass-border-subtle);
+    backdrop-filter: blur(30px) saturate(190%) !important;
+    -webkit-backdrop-filter: blur(30px) saturate(190%) !important;
 }}
 
-/* Kartu container berbingkai (border=True) bergaya frosted glass */
-[data-testid="stVerticalBlockBorderWrapper"] {{
-    background: var(--glass-surface) !important;
-    backdrop-filter: blur(16px) saturate(135%);
-    -webkit-backdrop-filter: blur(16px) saturate(135%);
+[data-testid="stSidebar"] {{
+    border-right: 1px solid var(--glass-border) !important;
+    box-shadow: 6px 0 32px rgba(0, 0, 0, 0.22), inset -1px 0 0 var(--glass-specular-bottom);
+}}
+
+/* 5. Kartu Liquid Glass (menargetkan DOM aktual Streamlit 1.68: stGridCellContent, stColumn, stMainBlockContainer) */
+[data-testid="stGridCellContent"] > [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"],
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"],
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"],
+[data-testid="stVerticalBlockBorderWrapper"],
+[data-testid="stMetric"] {{
+    background: var(--glass-card-bg) !important;
+    backdrop-filter: blur(26px) saturate(190%) !important;
+    -webkit-backdrop-filter: blur(26px) saturate(190%) !important;
     border: 1px solid var(--glass-border) !important;
-    box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-inner-highlight);
+    border-radius: 20px !important;
+    box-shadow:
+        var(--glass-shadow),
+        inset 0 1.5px 0 var(--glass-specular-top),
+        inset 0 -1px 0 var(--glass-specular-bottom) !important;
     transition:
-        transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 180ms ease,
-        background-color 180ms ease,
-        box-shadow 180ms ease;
+        transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 200ms ease,
+        background 200ms ease,
+        box-shadow 200ms ease !important;
 }}
 
-[data-testid="stVerticalBlockBorderWrapper"]:hover {{
-    background: var(--glass-surface-hover) !important;
+[data-testid="stGridCellContent"] > [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"]:hover,
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"]:hover,
+[data-testid="stVerticalBlockBorderWrapper"]:hover,
+[data-testid="stMetric"]:hover {{
+    background: var(--glass-card-bg-hover) !important;
     border-color: var(--glass-border-hover) !important;
-    box-shadow: var(--glass-shadow-hover), inset 0 1px 0 var(--glass-inner-highlight-hover);
-    transform: translateY(-2px);
+    box-shadow:
+        var(--glass-shadow-hover),
+        inset 0 1.5px 0 var(--glass-specular-top),
+        inset 0 -1px 0 var(--glass-specular-bottom) !important;
+    transform: translateY(-3px);
 }}
 
-/* Tombol frosted glass dengan hover halus */
+/* 6. Tombol kapsul Liquid Glass */
 [data-testid="stBaseButton-secondary"],
 [data-testid="stBaseButton-primary"] {{
+    border-radius: 14px !important;
     transition:
-        transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 160ms ease,
-        box-shadow 160ms ease,
-        background-color 160ms ease;
+        transform 170ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 170ms ease,
+        box-shadow 170ms ease,
+        background 170ms ease !important;
 }}
 
 [data-testid="stBaseButton-secondary"] {{
     background: var(--glass-control-bg) !important;
-    backdrop-filter: blur(12px) saturate(130%);
-    -webkit-backdrop-filter: blur(12px) saturate(130%);
+    backdrop-filter: blur(18px) saturate(170%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
     border: 1px solid var(--glass-border) !important;
-    box-shadow: inset 0 1px 0 var(--glass-inner-highlight);
+    box-shadow: inset 0 1px 0 var(--glass-specular-top) !important;
 }}
 
 [data-testid="stBaseButton-secondary"]:hover {{
@@ -167,60 +222,77 @@ def inject_glass_theme() -> None:
 }}
 
 [data-testid="stBaseButton-primary"] {{
-    box-shadow: var(--glass-btn-primary-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    background: var(--glass-primary-bg) !important;
+    border: 1px solid rgba(255, 255, 255, 0.32) !important;
+    box-shadow:
+        var(--glass-primary-shadow),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.42) !important;
 }}
 
 [data-testid="stBaseButton-primary"]:hover {{
     transform: translateY(-1px);
+    filter: brightness(1.06);
 }}
 
-/* Input, selectbox, dan multiselect bergaya glass */
+/* 7. Input, selectbox, segmented control, expander, popover & tabel bergaya kaca */
 [data-baseweb="select"] > div,
 [data-baseweb="input"] > div,
 [data-baseweb="textarea"] > div {{
     background: var(--glass-control-bg) !important;
-    backdrop-filter: blur(10px) saturate(125%);
-    -webkit-backdrop-filter: blur(10px) saturate(125%);
-    border-color: var(--glass-border) !important;
-    transition: border-color 150ms ease, background-color 150ms ease;
+    backdrop-filter: blur(18px) saturate(170%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
+    border: 1px solid var(--glass-border) !important;
+    border-radius: 14px !important;
+    box-shadow: inset 0 1px 0 var(--glass-specular-top);
 }}
 
-[data-baseweb="select"] > div:hover,
-[data-baseweb="input"] > div:hover,
-[data-baseweb="textarea"] > div:hover {{
-    border-color: var(--glass-border-hover) !important;
+[data-testid="stButtonGroup"] [data-baseweb="button-group"],
+[data-testid="stButtonGroup"] > div:last-child {{
+    background: var(--glass-control-bg) !important;
+    backdrop-filter: blur(18px) saturate(170%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
+    border: 1px solid var(--glass-border) !important;
+    border-radius: 14px !important;
+    padding: 3px !important;
+    box-shadow: inset 0 1px 0 var(--glass-specular-top);
 }}
 
-/* Popover dan expander berbingkai */
+[data-testid="stBaseButton-segmented_controlActive"] {{
+    background: var(--glass-primary-bg) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.36) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 4px 14px rgba(20, 184, 166, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.40) !important;
+}}
+
 [data-testid="stPopoverBody"] {{
     background: var(--glass-popover-bg) !important;
-    backdrop-filter: blur(18px) saturate(140%);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(28px) saturate(190%) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
     border: 1px solid var(--glass-border) !important;
-    box-shadow: var(--glass-shadow-hover);
+    border-radius: 18px !important;
+    box-shadow: var(--glass-shadow-hover), inset 0 1px 0 var(--glass-specular-top) !important;
 }}
 
 [data-testid="stExpander"] {{
-    background: var(--glass-surface) !important;
-    backdrop-filter: blur(14px) saturate(130%);
-    -webkit-backdrop-filter: blur(14px) saturate(130%);
+    background: var(--glass-card-bg) !important;
+    backdrop-filter: blur(22px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
     border: 1px solid var(--glass-border) !important;
-    box-shadow: inset 0 1px 0 var(--glass-inner-highlight);
+    border-radius: 18px !important;
+    box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-specular-top) !important;
 }}
 
-/* Hormati preferensi aksesibilitas reduced-motion */
+/* 8. Hormati preferensi aksesibilitas reduced-motion */
 @media (prefers-reduced-motion: reduce) {{
-    [data-testid="stMainBlockContainer"] {{
-        animation: none !important;
-    }}
-    [data-testid="stVerticalBlockBorderWrapper"],
+    [data-testid="stMainBlockContainer"],
+    [data-testid="stGridCellContent"] > [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"],
+    [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"],
+    [data-testid="stMetric"],
     [data-testid="stBaseButton-secondary"],
     [data-testid="stBaseButton-primary"] {{
+        animation: none !important;
         transition: none !important;
-    }}
-    [data-testid="stVerticalBlockBorderWrapper"]:hover,
-    [data-testid="stBaseButton-secondary"]:hover,
-    [data-testid="stBaseButton-primary"]:hover {{
         transform: none !important;
     }}
 }}
