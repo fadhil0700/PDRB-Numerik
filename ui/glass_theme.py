@@ -464,35 +464,43 @@ input:focus-visible,
 [data-testid="stButtonGroup"] [data-baseweb="button-group"],
 [data-testid="stButtonGroup"] > div:last-child {
     background: var(--glass-control-bg) !important;
-    backdrop-filter: blur(18px) saturate(170%) !important;
-    -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
+    background-color: var(--glass-control-bg) !important;
+    backdrop-filter: blur(22px) saturate(185%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
     border: 1px solid var(--glass-border) !important;
-    border-radius: 14px !important;
-    padding: 3px !important;
+    border-radius: 16px !important;
+    padding: 4px !important;
+    gap: 4px !important;
     box-shadow:
-        0 0 0 1px var(--glass-outer-ring),
-        inset 0 1px 0 var(--glass-specular-top);
+        0 6px 20px var(--glass-shadow-color),
+        0 0 0 0.5px var(--glass-outer-ring),
+        inset 0 1px 0 var(--glass-specular-top) !important;
 }
 
+[data-testid="stButtonGroup"] button,
 [data-testid="stBaseButton-segmented_control"] {
     background: transparent !important;
+    background-color: transparent !important;
     color: var(--glass-text) !important;
     border: 1px solid transparent !important;
-    border-radius: 10px !important;
+    border-radius: 11px !important;
     box-shadow: none !important;
-    transition: background 160ms ease, color 160ms ease, transform 160ms var(--ease-spring) !important;
+    transition: background 180ms ease, color 180ms ease, transform 180ms var(--ease-spring) !important;
 }
 
+[data-testid="stButtonGroup"] button:hover,
 [data-testid="stBaseButton-segmented_control"]:hover {
     background: var(--glass-seg-hover) !important;
+    background-color: var(--glass-seg-hover) !important;
 }
 
+[data-testid="stButtonGroup"] button[aria-pressed="true"],
 [data-testid="stBaseButton-segmented_controlActive"] {
     background: linear-gradient(135deg, var(--glass-primary-1) 0%, var(--glass-primary-2) 100%) !important;
     color: #ffffff !important;
     border: 1px solid rgba(255, 255, 255, 0.36) !important;
-    border-radius: 10px !important;
-    box-shadow: 0 4px 14px var(--glass-primary-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.40) !important;
+    border-radius: 11px !important;
+    box-shadow: 0 4px 14px var(--glass-primary-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
 }
 
 [data-testid="stMarkdownContainer"] code,
