@@ -22,51 +22,52 @@ def inject_glass_theme() -> None:
 [data-testid="stSidebar"],
 [data-testid="stHeader"],
 [data-testid="stPopoverBody"] {
-    --glass-bg-1: light-dark(#dbeaf7, #040914);
-    --glass-bg-2: light-dark(#e6f3f2, #071221);
-    --glass-bg-3: light-dark(#e3e9fa, #050c17);
+    --glass-bg-1: light-dark(#eaf3fc, #040712);
+    --glass-bg-2: light-dark(#eff8f6, #071022);
+    --glass-bg-3: light-dark(#eef1fe, #050a18);
 
-    --glass-orb-1: light-dark(rgba(15, 118, 110, 0.24), rgba(20, 184, 166, 0.30));
-    --glass-orb-2: light-dark(rgba(37, 99, 235, 0.20), rgba(56, 189, 248, 0.24));
-    --glass-orb-3: light-dark(rgba(16, 185, 129, 0.18), rgba(16, 185, 129, 0.20));
-    --glass-grid-dot: light-dark(rgba(15, 45, 75, 0.065), rgba(148, 163, 184, 0.08));
+    --glass-orb-1: light-dark(rgba(20, 184, 166, 0.28), rgba(45, 212, 191, 0.34));
+    --glass-orb-2: light-dark(rgba(56, 189, 248, 0.26), rgba(56, 189, 248, 0.30));
+    --glass-orb-3: light-dark(rgba(129, 140, 248, 0.22), rgba(99, 102, 241, 0.28));
+    --glass-orb-4: light-dark(rgba(52, 211, 153, 0.20), rgba(16, 185, 129, 0.22));
+    --glass-grid-dot: light-dark(rgba(15, 45, 75, 0.055), rgba(148, 163, 184, 0.075));
 
-    --glass-card-top: light-dark(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.11));
-    --glass-card-mid: light-dark(rgba(255, 255, 255, 0.46), rgba(255, 255, 255, 0.04));
-    --glass-card-bot: light-dark(rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.08));
+    --glass-card-top: light-dark(rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.12));
+    --glass-card-mid: light-dark(rgba(255, 255, 255, 0.50), rgba(255, 255, 255, 0.045));
+    --glass-card-bot: light-dark(rgba(240, 249, 255, 0.68), rgba(56, 189, 248, 0.075));
 
-    --glass-card-hover-top: light-dark(rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.17));
-    --glass-card-hover-mid: light-dark(rgba(255, 255, 255, 0.64), rgba(255, 255, 255, 0.07));
-    --glass-card-hover-bot: light-dark(rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.12));
+    --glass-card-hover-top: light-dark(rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.18));
+    --glass-card-hover-mid: light-dark(rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.08));
+    --glass-card-hover-bot: light-dark(rgba(232, 247, 255, 0.84), rgba(45, 212, 191, 0.12));
 
-    --glass-sidebar-top: light-dark(rgba(255, 255, 255, 0.64), rgba(10, 20, 34, 0.76));
-    --glass-sidebar-bot: light-dark(rgba(232, 244, 252, 0.56), rgba(6, 12, 22, 0.84));
-    --glass-header-bg: light-dark(rgba(236, 246, 253, 0.60), rgba(5, 11, 22, 0.48));
+    --glass-sidebar-top: light-dark(rgba(255, 255, 255, 0.68), rgba(11, 20, 38, 0.74));
+    --glass-sidebar-bot: light-dark(rgba(235, 245, 254, 0.58), rgba(6, 11, 24, 0.84));
+    --glass-header-bg: light-dark(rgba(240, 248, 255, 0.62), rgba(5, 10, 22, 0.52));
 
-    --glass-control-bg: light-dark(rgba(255, 255, 255, 0.64), rgba(255, 255, 255, 0.07));
-    --glass-control-hover: light-dark(rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.14));
+    --glass-control-bg: light-dark(rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.075));
+    --glass-control-hover: light-dark(rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.15));
 
-    --glass-border: light-dark(rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.16));
-    --glass-border-hover: light-dark(rgba(15, 118, 110, 0.44), rgba(45, 212, 191, 0.48));
-    --glass-border-subtle: light-dark(rgba(15, 45, 75, 0.11), rgba(255, 255, 255, 0.12));
-    --glass-outer-ring: light-dark(rgba(15, 45, 75, 0.06), rgba(255, 255, 255, 0.03));
-    --glass-specular-top: light-dark(rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.30));
-    --glass-specular-bottom: light-dark(rgba(15, 45, 75, 0.05), rgba(255, 255, 255, 0.06));
+    --glass-border: light-dark(rgba(255, 255, 255, 0.90), rgba(255, 255, 255, 0.17));
+    --glass-border-hover: light-dark(rgba(13, 148, 136, 0.48), rgba(94, 234, 212, 0.52));
+    --glass-border-subtle: light-dark(rgba(15, 45, 75, 0.10), rgba(255, 255, 255, 0.11));
+    --glass-outer-ring: light-dark(rgba(15, 45, 75, 0.05), rgba(255, 255, 255, 0.03));
+    --glass-specular-top: light-dark(rgba(255, 255, 255, 1.0), rgba(255, 255, 255, 0.38));
+    --glass-specular-bottom: light-dark(rgba(14, 165, 233, 0.12), rgba(56, 189, 248, 0.14));
 
-    --glass-shadow-color: light-dark(rgba(15, 35, 66, 0.09), rgba(0, 0, 0, 0.42));
-    --glass-shadow-hover-color: light-dark(rgba(15, 35, 66, 0.16), rgba(0, 0, 0, 0.56));
-    --glass-glow-hover: light-dark(rgba(15, 118, 110, 0.16), rgba(45, 212, 191, 0.18));
+    --glass-shadow-color: light-dark(rgba(15, 35, 66, 0.08), rgba(0, 0, 0, 0.45));
+    --glass-shadow-hover-color: light-dark(rgba(15, 35, 66, 0.15), rgba(0, 0, 0, 0.58));
+    --glass-glow-hover: light-dark(rgba(13, 148, 136, 0.18), rgba(45, 212, 191, 0.22));
 
-    --glass-primary-1: light-dark(#0f766e, #14b8a6);
-    --glass-primary-2: light-dark(#0284c7, #0ea5e9);
-    --glass-primary-shadow: light-dark(rgba(15, 118, 110, 0.28), rgba(20, 184, 166, 0.38));
-    --glass-focus-ring: light-dark(#0f766e, #2dd4bf);
+    --glass-primary-1: light-dark(#0d9488, #14b8a6);
+    --glass-primary-2: light-dark(#0284c7, #38bdf8);
+    --glass-primary-shadow: light-dark(rgba(13, 148, 136, 0.30), rgba(45, 212, 191, 0.40));
+    --glass-focus-ring: light-dark(#0d9488, #5eead4);
 
-    --glass-seg-hover: light-dark(rgba(15, 118, 110, 0.10), rgba(255, 255, 255, 0.11));
-    --glass-code-bg: light-dark(rgba(15, 118, 110, 0.10), rgba(255, 255, 255, 0.10));
+    --glass-seg-hover: light-dark(rgba(13, 148, 136, 0.10), rgba(255, 255, 255, 0.11));
+    --glass-code-bg: light-dark(rgba(13, 148, 136, 0.10), rgba(45, 212, 191, 0.12));
     --glass-code-text: light-dark(#0f3d3e, #ccfbf1);
-    --glass-table-header-bg: light-dark(rgba(15, 118, 110, 0.08), rgba(255, 255, 255, 0.07));
-    --glass-text: light-dark(#0f172a, #eef4f7);
+    --glass-table-header-bg: light-dark(rgba(13, 148, 136, 0.08), rgba(255, 255, 255, 0.07));
+    --glass-text: light-dark(#0f172a, #f1f5f9);
     --glass-text-muted: light-dark(#334155, #94a3b8);
 
     --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
@@ -121,14 +122,15 @@ def inject_glass_theme() -> None:
 [data-testid="stApp"]::before {
     content: "";
     position: fixed;
-    inset: -10%;
+    inset: -12%;
     pointer-events: none;
     z-index: 0;
     background:
-        radial-gradient(46% 42% at 14% 12%, var(--glass-orb-1) 0%, transparent 66%),
-        radial-gradient(44% 44% at 86% 16%, var(--glass-orb-2) 0%, transparent 68%),
-        radial-gradient(48% 42% at 72% 86%, var(--glass-orb-3) 0%, transparent 70%);
-    animation: auroraDrift 22s ease-in-out infinite;
+        radial-gradient(46% 42% at 12% 10%, var(--glass-orb-1) 0%, transparent 66%),
+        radial-gradient(44% 44% at 88% 14%, var(--glass-orb-2) 0%, transparent 68%),
+        radial-gradient(46% 44% at 78% 86%, var(--glass-orb-3) 0%, transparent 70%),
+        radial-gradient(40% 38% at 18% 84%, var(--glass-orb-4) 0%, transparent 68%);
+    animation: auroraDrift 20s ease-in-out infinite;
     will-change: transform;
 }
 
@@ -295,20 +297,21 @@ def inject_glass_theme() -> None:
         var(--glass-card-mid) 54%,
         var(--glass-card-bot) 100%
     ) !important;
-    backdrop-filter: blur(26px) saturate(185%) !important;
-    -webkit-backdrop-filter: blur(26px) saturate(185%) !important;
+    backdrop-filter: blur(32px) saturate(210%) !important;
+    -webkit-backdrop-filter: blur(32px) saturate(210%) !important;
     border: 1px solid var(--glass-border) !important;
-    border-radius: 20px !important;
+    border-radius: 22px !important;
     box-shadow:
-        0 12px 34px var(--glass-shadow-color),
-        0 0 0 1px var(--glass-outer-ring),
+        0 14px 38px var(--glass-shadow-color),
+        0 0 0 0.5px var(--glass-outer-ring),
         inset 0 1.5px 0 var(--glass-specular-top),
-        inset 0 -1px 0 var(--glass-specular-bottom) !important;
+        inset 1px 0 0 color-mix(in srgb, var(--glass-specular-top) 55%, transparent),
+        inset 0 -1.5px 0 var(--glass-specular-bottom) !important;
     transition:
-        transform 280ms var(--ease-spring),
-        border-color 220ms ease,
-        background 220ms ease,
-        box-shadow 260ms var(--ease-spring) !important;
+        transform 320ms var(--ease-spring),
+        border-color 240ms ease,
+        background 260ms ease,
+        box-shadow 300ms var(--ease-spring) !important;
 }
 
 [data-testid="stGridCellContent"] {
