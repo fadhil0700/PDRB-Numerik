@@ -49,9 +49,11 @@ def _render_kpi_sektor(
     sek_now: pd.Series,
     thn_tampil_sek: int,
 ) -> None:
-    """Merender 4 kartu KPI utama untuk sektor terpilih."""
+    """Merender 4 kartu KPI utama untuk sektor terpilih dengan sparkline seimbang."""
     spark_s_adhb = (seri_sek["adhb"] * ctx.faktor_tampil).round(ctx.desimal).dropna().tolist()
     spark_s_adhk = (seri_sek["adhk"] * ctx.faktor_tampil).round(ctx.desimal).dropna().tolist()
+    spark_s_pangsa = seri_sek["pangsa_adhb_pct"].round(2).dropna().tolist() if "pangsa_adhb_pct" in seri_sek.columns else []
+    spark_s_ihi = seri_sek["ihi"].round(2).dropna().tolist() if "ihi" in seri_sek.columns else []
 
     with st.grid(4, gap="small"):
         yoy_b = sek_now.get("yoy_adhb_pct")
@@ -78,6 +80,7 @@ def _render_kpi_sektor(
             _fmt_persen(sek_now.get("pangsa_adhb_pct"), 2),
             delta="—" if pd.isna(sog_val) else f"SoG {format_angka_id(sog_val, 2, True)} pp",
             delta_color="off",
+            chart_data=spark_s_pangsa if len(spark_s_pangsa) >= 2 else None,
             border=True,
             height="stretch",
         )
@@ -87,6 +90,7 @@ def _render_kpi_sektor(
             "Indeks Harga Implisit (IHI)",
             "—" if pd.isna(ihi_val) else format_angka_id(ihi_val, 2),
             delta=None if pd.isna(laju_i) else f"{format_angka_id(laju_i, 2, True)}% inflasi IHI",
+            chart_data=spark_s_ihi if len(spark_s_ihi) >= 2 else None,
             border=True,
             height="stretch",
         )

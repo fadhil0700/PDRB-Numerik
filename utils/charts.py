@@ -432,26 +432,64 @@ def render_bar_horizontal(
     c = _chart_colors()
     fmt_tip = f"%.{desimal}f%%" if is_pct else f"%,.{desimal}f"
     n_items = len(plot_df)
-    height = max(240, min(620, 64 + 30 * n_items))
+    height = max(250, min(620, 68 + 34 * n_items))
+
+    # Sorot item terbesar (baris terakhir karena ascending=True) dengan gradien cerah; lainnya elegan muted
+    top_grad = {
+        "type": "linear",
+        "x": 0,
+        "y": 0,
+        "x2": 1,
+        "y2": 0,
+        "colorStops": [
+            {"offset": 0, "color": "#0d9488"},
+            {"offset": 1, "color": "#2dd4bf"},
+        ],
+    }
+    mid_grad = {
+        "type": "linear",
+        "x": 0,
+        "y": 0,
+        "x2": 1,
+        "y2": 0,
+        "colorStops": [
+            {"offset": 0, "color": "rgba(56, 189, 248, 0.35)"},
+            {"offset": 1, "color": "rgba(56, 189, 248, 0.78)"},
+        ],
+    }
+    bar_data = []
+    for idx, row in plot_df.iterrows():
+        is_top = idx == n_items - 1
+        bar_data.append(
+            {
+                "value": row[value_label],
+                "itemStyle": {
+                    "color": top_grad if is_top else mid_grad,
+                    "borderRadius": [4, 10, 10, 4],
+                },
+            }
+        )
 
     spec = {
         "backgroundColor": "transparent",
+        "animationDuration": 420,
+        "animationEasing": "cubicOut",
         "tooltip": _frosted_tooltip(
             c,
             trigger="axis",
             axisPointer=_shadow_pointer(c),
             valueFormatter=fmt_tip,
         ),
-        "grid": {"left": "2%", "right": "11%", "top": 14, "bottom": 22, "containLabel": True},
-        "dataset": {"source": plot_df},
+        "grid": {"left": "2%", "right": "13%", "top": 12, "bottom": 16, "containLabel": True},
         "xAxis": {
             "type": "value",
             **_CLEAN_AXIS_CHROME,
-            "splitLine": _subtle_split_line(c),
-            "axisLabel": _axis_label(c, formatter="{value}%" if is_pct else "compact"),
+            "splitLine": {"show": False},
+            "axisLabel": {"show": False},
         },
         "yAxis": {
             "type": "category",
+            "data": plot_df["Kategori"].tolist(),
             **_CLEAN_AXIS_CHROME,
             "axisLabel": _axis_label(c),
         },
@@ -459,18 +497,22 @@ def render_bar_horizontal(
             {
                 "type": "bar",
                 "name": value_label,
-                "barMaxWidth": 36,
-                "itemStyle": {"borderRadius": [0, 8, 8, 0]},
-                "encode": {"x": value_label, "y": "Kategori"},
+                "barMaxWidth": 28,
+                "showBackground": True,
+                "backgroundStyle": {
+                    "color": c["pointer_shadow"],
+                    "borderRadius": [4, 10, 10, 4],
+                },
+                "data": bar_data,
                 "label": {
                     "show": True,
                     "position": "right",
-                    "distance": 6,
+                    "distance": 8,
                     "color": c["data_label"],
                     "fontSize": 12,
                     "fontWeight": 600,
                     "textBorderWidth": 0,
-                    "formatter": f"{{@{value_label}}}%" if is_pct else f"{{@{value_label}}}",
+                    "formatter": "{c}%" if is_pct else "{c}",
                 },
             }
         ],
@@ -513,54 +555,70 @@ def render_donut_pangsa(
     )
 
     c = _chart_colors()
+    top_name = str(plot_df.iloc[0]["Komponen"])
+    top_name_short = top_name if len(top_name) <= 18 else top_name[:17] + "…"
+    top_pct = float(plot_df.iloc[0]["Pangsa (%)"])
+    palette = ["#14b8a6", "#38bdf8", "#f59e0b", "#a78bfa", "#fb7185", "#34d399", "#94a3b8"]
+
     spec = {
         "backgroundColor": "transparent",
+        "color": palette,
+        "animationDuration": 480,
+        "animationEasing": "cubicOut",
+        "title": {
+            "text": f"{top_pct:.1f}%",
+            "subtext": top_name_short,
+            "left": "center",
+            "top": "40%",
+            "textStyle": {
+                "color": c["data_label"],
+                "fontSize": 22,
+                "fontWeight": 700,
+            },
+            "subtextStyle": {
+                "color": c["axis_name"],
+                "fontSize": 11,
+                "fontWeight": 500,
+            },
+            "itemGap": 4,
+        },
         "tooltip": _frosted_tooltip(
             c,
             trigger="item",
             formatter="{b}: {c}% ({d}%)",
         ),
-        "legend": {
-            "bottom": 0,
-            "type": "scroll",
-            "itemGap": 14,
-            "itemWidth": 11,
-            "itemHeight": 10,
-            "icon": "circle",
-            "textStyle": {
-                "color": c["legend"],
-                "fontSize": 12,
-                "fontWeight": 500,
-            },
-            "pageTextStyle": {"color": c["legend"]},
-            "pageIconColor": c["legend"],
-        },
+        "legend": {"show": False},
         "dataset": {"source": plot_df},
         "series": [
             {
                 "type": "pie",
-                "radius": ["44%", "68%"],
-                "center": ["50%", "43%"],
-                "padAngle": 2,
+                "radius": ["52%", "74%"],
+                "center": ["50%", "50%"],
+                "padAngle": 3,
                 "itemStyle": {
-                    "borderRadius": 6,
+                    "borderRadius": 8,
                     "borderWidth": 2,
                     "borderColor": "transparent",
                 },
+                "emphasis": {
+                    "scale": True,
+                    "scaleSize": 8,
+                },
                 "encode": {"itemName": "Komponen", "value": "Pangsa (%)"},
                 "label": {
-                    "formatter": "{d}%",
-                    "overflow": "none",
+                    "formatter": "{b}\n{d}%",
+                    "overflow": "truncate",
                     "color": c["data_label"],
-                    "fontSize": 12,
+                    "fontSize": 11,
                     "fontWeight": 600,
+                    "lineHeight": 15,
                     "textBorderWidth": 0,
                 },
                 "labelLine": {
-                    "length": 10,
-                    "length2": 8,
+                    "length": 12,
+                    "length2": 10,
                     "smooth": True,
-                    "lineStyle": {"color": c["axis_name"]},
+                    "lineStyle": {"color": c["axis_name"], "width": 1.2},
                 },
             }
         ],
@@ -897,7 +955,7 @@ def render_komparasi_sektor_grouped(
         fmt_tip = "%.2f%%"
 
     merged["_sort"] = merged[[label_a, label_b]].max(axis=1).fillna(-999)
-    merged = merged.sort_values("_sort", ascending=False).head(12)
+    merged = merged.sort_values("_sort", ascending=False).head(12).iloc[::-1]
     plot_df = merged[["Sektor", label_a, label_b]].reset_index(drop=True)
 
     if plot_df.empty:
@@ -905,10 +963,33 @@ def render_komparasi_sektor_grouped(
         return
 
     c = _chart_colors()
-    bar_style = {"borderRadius": [8, 8, 0, 0]}
+    grad_a = {
+        "type": "linear",
+        "x": 0,
+        "y": 0,
+        "x2": 1,
+        "y2": 0,
+        "colorStops": [
+            {"offset": 0, "color": "rgba(15, 118, 110, 0.55)"},
+            {"offset": 1, "color": "#2dd4bf"},
+        ],
+    }
+    grad_b = {
+        "type": "linear",
+        "x": 0,
+        "y": 0,
+        "x2": 1,
+        "y2": 0,
+        "colorStops": [
+            {"offset": 0, "color": "rgba(37, 99, 235, 0.55)"},
+            {"offset": 1, "color": "#60a5fa"},
+        ],
+    }
 
     spec = {
         "backgroundColor": "transparent",
+        "animationDuration": 420,
+        "animationEasing": "cubicOut",
         "tooltip": _frosted_tooltip(
             c,
             trigger="axis",
@@ -916,45 +997,45 @@ def render_komparasi_sektor_grouped(
             valueFormatter=fmt_tip,
         ),
         "legend": _legend_top(c),
-        "grid": {"left": "3%", "right": "3%", "top": 48, "bottom": 62, "containLabel": True},
+        "grid": {"left": "2%", "right": "10%", "top": 46, "bottom": 16, "containLabel": True},
         "dataset": {"source": plot_df},
         "xAxis": {
-            "type": "category",
-            **_CLEAN_AXIS_CHROME,
-            "axisLabel": _axis_label(c, rotate=25, interval=0),
-        },
-        "yAxis": {
             "type": "value",
             "name": unit_lbl,
-            "nameGap": 12,
+            "nameGap": 8,
             "nameTextStyle": _axis_name_style(c),
             **_CLEAN_AXIS_CHROME,
-            "splitLine": _subtle_split_line(c),
+            "splitLine": {"show": False},
             "axisLabel": _axis_label(c, formatter="{value}%" if is_pct else "compact"),
+        },
+        "yAxis": {
+            "type": "category",
+            **_CLEAN_AXIS_CHROME,
+            "axisLabel": _axis_label(c),
         },
         "series": [
             {
                 "type": "bar",
                 "name": label_a,
-                "barMaxWidth": 36,
-                "barGap": "18%",
-                "itemStyle": bar_style,
-                "encode": {"x": "Sektor", "y": label_a},
+                "barMaxWidth": 14,
+                "barGap": "20%",
+                "itemStyle": {"borderRadius": [3, 8, 8, 3], "color": grad_a},
+                "encode": {"x": label_a, "y": "Sektor"},
             },
             {
                 "type": "bar",
                 "name": label_b,
-                "barMaxWidth": 36,
-                "barGap": "18%",
-                "itemStyle": bar_style,
-                "encode": {"x": "Sektor", "y": label_b},
+                "barMaxWidth": 14,
+                "barGap": "20%",
+                "itemStyle": {"borderRadius": [3, 8, 8, 3], "color": grad_b},
+                "encode": {"x": label_b, "y": "Sektor"},
             },
         ],
     }
 
     st.echarts_chart(
         spec,
-        height=370,
+        height=max(380, 60 + 36 * len(plot_df)),
         key=key,
         alt=f"Perbandingan sektor antara {label_a} dan {label_b}",
     )
