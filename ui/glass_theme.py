@@ -1,4 +1,4 @@
-"""Lapisan tema iPhone Liquid Glass (adaptif real-time Light & Dark via CSS light-dark) untuk Streamlit 1.68."""
+"""Lapisan tema Awwwards Executive Liquid Glass (adaptif real-time Light & Dark) untuk Streamlit 1.68."""
 
 from __future__ import annotations
 
@@ -7,120 +7,187 @@ import streamlit as st
 
 def inject_glass_theme() -> None:
     """
-    Suntikkan CSS iPhone Liquid Glass yang merespons pergantian tema Light/Dark
-    Streamlit secara real-time di sisi browser melalui CSS `light-dark(...)`
-    (mengikuti `color-scheme` yang disetel langsung oleh Streamlit 1.68).
+    Suntikkan CSS Awwwards-grade Liquid Glass yang merespons pergantian tema Light/Dark
+    Streamlit secara real-time melalui `light-dark(...)` dan token tema aktif Streamlit.
+    Menyertakan ambient aurora drift, staggered spatial entrance, spring micro-interactions,
+    sidebar pill navigation, focus-visible ring WCAG AA, dan fallback prefers-reduced-motion.
     """
     css = """
 <style>
-/* Token warna adaptif otomatis mengikuti color-scheme aktif (Light / Dark) dari Streamlit */
+/* ==========================================================================
+   0. DESIGN TOKENS (4px/8px scale, dual Light/Dark adaptive)
+   ========================================================================== */
 [data-testid="stApp"],
 [data-testid="stAppViewContainer"],
 [data-testid="stSidebar"],
 [data-testid="stHeader"],
 [data-testid="stPopoverBody"] {
-    --glass-bg-1: light-dark(#d8eaf8, #050a14);
-    --glass-bg-2: light-dark(#e3f2f3, #081320);
-    --glass-bg-3: light-dark(#e2e7fb, #071019);
-    --glass-orb-1: light-dark(rgba(20, 184, 166, 0.34), rgba(45, 212, 191, 0.34));
-    --glass-orb-2: light-dark(rgba(59, 130, 246, 0.32), rgba(56, 130, 246, 0.32));
-    --glass-orb-3: light-dark(rgba(139, 92, 246, 0.24), rgba(139, 92, 246, 0.26));
-    --glass-orb-4: light-dark(rgba(16, 185, 129, 0.26), rgba(16, 185, 129, 0.24));
+    --glass-bg-1: light-dark(#dbeaf7, #040914);
+    --glass-bg-2: light-dark(#e6f3f2, #071221);
+    --glass-bg-3: light-dark(#e3e9fa, #050c17);
 
-    --glass-card-top: light-dark(rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.14));
-    --glass-card-mid: light-dark(rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.05));
-    --glass-card-bot: light-dark(rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0.09));
+    --glass-orb-1: light-dark(rgba(15, 118, 110, 0.24), rgba(20, 184, 166, 0.30));
+    --glass-orb-2: light-dark(rgba(37, 99, 235, 0.20), rgba(56, 189, 248, 0.24));
+    --glass-orb-3: light-dark(rgba(16, 185, 129, 0.18), rgba(16, 185, 129, 0.20));
+    --glass-grid-dot: light-dark(rgba(15, 45, 75, 0.065), rgba(148, 163, 184, 0.08));
 
-    --glass-card-hover-top: light-dark(rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.20));
-    --glass-card-hover-mid: light-dark(rgba(255, 255, 255, 0.54), rgba(255, 255, 255, 0.08));
-    --glass-card-hover-bot: light-dark(rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.13));
+    --glass-card-top: light-dark(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.11));
+    --glass-card-mid: light-dark(rgba(255, 255, 255, 0.46), rgba(255, 255, 255, 0.04));
+    --glass-card-bot: light-dark(rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.08));
 
-    --glass-sidebar-top: light-dark(rgba(255, 255, 255, 0.56), rgba(255, 255, 255, 0.10));
-    --glass-sidebar-bot: light-dark(rgba(236, 246, 252, 0.44), rgba(14, 24, 38, 0.42));
-    --glass-header-bg: light-dark(rgba(236, 246, 253, 0.52), rgba(7, 14, 26, 0.36));
+    --glass-card-hover-top: light-dark(rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.17));
+    --glass-card-hover-mid: light-dark(rgba(255, 255, 255, 0.64), rgba(255, 255, 255, 0.07));
+    --glass-card-hover-bot: light-dark(rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.12));
 
-    --glass-control-bg: light-dark(rgba(255, 255, 255, 0.56), rgba(255, 255, 255, 0.09));
-    --glass-control-hover: light-dark(rgba(255, 255, 255, 0.80), rgba(255, 255, 255, 0.17));
-    --glass-popover-bg: light-dark(rgba(255, 255, 255, 0.88), rgba(12, 22, 36, 0.82));
+    --glass-sidebar-top: light-dark(rgba(255, 255, 255, 0.64), rgba(10, 20, 34, 0.76));
+    --glass-sidebar-bot: light-dark(rgba(232, 244, 252, 0.56), rgba(6, 12, 22, 0.84));
+    --glass-header-bg: light-dark(rgba(236, 246, 253, 0.60), rgba(5, 11, 22, 0.48));
 
-    --glass-border: light-dark(rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.22));
-    --glass-border-hover: light-dark(rgba(15, 118, 110, 0.38), rgba(255, 255, 255, 0.42));
-    --glass-border-subtle: light-dark(rgba(15, 45, 75, 0.12), rgba(255, 255, 255, 0.14));
-    --glass-outer-ring: light-dark(rgba(15, 45, 75, 0.08), rgba(255, 255, 255, 0.04));
-    --glass-specular-top: light-dark(rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.36));
-    --glass-specular-bottom: light-dark(rgba(15, 45, 75, 0.06), rgba(255, 255, 255, 0.08));
+    --glass-control-bg: light-dark(rgba(255, 255, 255, 0.64), rgba(255, 255, 255, 0.07));
+    --glass-control-hover: light-dark(rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.14));
 
-    --glass-shadow-color: light-dark(rgba(15, 35, 66, 0.10), rgba(0, 0, 0, 0.34));
-    --glass-shadow-hover-color: light-dark(rgba(15, 35, 66, 0.16), rgba(0, 0, 0, 0.44));
-    --glass-glow-hover: light-dark(rgba(14, 165, 233, 0.14), rgba(45, 212, 191, 0.14));
+    --glass-border: light-dark(rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.16));
+    --glass-border-hover: light-dark(rgba(15, 118, 110, 0.44), rgba(45, 212, 191, 0.48));
+    --glass-border-subtle: light-dark(rgba(15, 45, 75, 0.11), rgba(255, 255, 255, 0.12));
+    --glass-outer-ring: light-dark(rgba(15, 45, 75, 0.06), rgba(255, 255, 255, 0.03));
+    --glass-specular-top: light-dark(rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.30));
+    --glass-specular-bottom: light-dark(rgba(15, 45, 75, 0.05), rgba(255, 255, 255, 0.06));
 
-    --glass-primary-1: light-dark(rgba(15, 118, 110, 0.92), rgba(20, 184, 166, 0.86));
-    --glass-primary-2: light-dark(rgba(2, 132, 199, 0.88), rgba(14, 165, 233, 0.82));
-    --glass-primary-shadow: light-dark(rgba(15, 118, 110, 0.24), rgba(20, 184, 166, 0.35));
+    --glass-shadow-color: light-dark(rgba(15, 35, 66, 0.09), rgba(0, 0, 0, 0.42));
+    --glass-shadow-hover-color: light-dark(rgba(15, 35, 66, 0.16), rgba(0, 0, 0, 0.56));
+    --glass-glow-hover: light-dark(rgba(15, 118, 110, 0.16), rgba(45, 212, 191, 0.18));
 
-    --glass-seg-hover: light-dark(rgba(15, 118, 110, 0.10), rgba(255, 255, 255, 0.12));
-    --glass-code-bg: light-dark(rgba(15, 118, 110, 0.10), rgba(255, 255, 255, 0.11));
-    --glass-code-text: light-dark(#0f3d3e, #e0f7f4);
-    --glass-table-header-bg: light-dark(rgba(15, 118, 110, 0.08), rgba(255, 255, 255, 0.08));
+    --glass-primary-1: light-dark(#0f766e, #14b8a6);
+    --glass-primary-2: light-dark(#0284c7, #0ea5e9);
+    --glass-primary-shadow: light-dark(rgba(15, 118, 110, 0.28), rgba(20, 184, 166, 0.38));
+    --glass-focus-ring: light-dark(#0f766e, #2dd4bf);
+
+    --glass-seg-hover: light-dark(rgba(15, 118, 110, 0.10), rgba(255, 255, 255, 0.11));
+    --glass-code-bg: light-dark(rgba(15, 118, 110, 0.10), rgba(255, 255, 255, 0.10));
+    --glass-code-text: light-dark(#0f3d3e, #ccfbf1);
+    --glass-table-header-bg: light-dark(rgba(15, 118, 110, 0.08), rgba(255, 255, 255, 0.07));
     --glass-text: light-dark(#0f172a, #eef4f7);
-    --glass-text-muted: light-dark(#334155, #cbd5e1);
+    --glass-text-muted: light-dark(#334155, #94a3b8);
+
+    --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes glassFadeIn {
-    from { opacity: 0; transform: translateY(6px); }
-    to { opacity: 1; transform: translateY(0); }
+/* ==========================================================================
+   1. MOTION KEYFRAMES (Primary reveal, staggered cards, ambient aurora)
+   ========================================================================== */
+@keyframes glassReveal {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.99);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
 }
 
-/* 1. Kanvas latar aurora penuh (otomatis berubah terang/gelap mengikuti tema) */
+@keyframes cardStaggerIn {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes auroraDrift {
+    0%, 100% {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+        transform: translate3d(2%, -2%, 0) scale(1.04);
+    }
+}
+
+/* ==========================================================================
+   2. AMBIENT DEPTH CANVAS (Aurora mesh + subtle architectural dot grid)
+   ========================================================================== */
 [data-testid="stApp"],
 [data-testid="stAppViewContainer"] {
-    background:
-        radial-gradient(52% 44% at 12% 8%, var(--glass-orb-1) 0%, transparent 68%),
-        radial-gradient(48% 46% at 88% 12%, var(--glass-orb-2) 0%, transparent 68%),
-        radial-gradient(54% 48% at 76% 88%, var(--glass-orb-3) 0%, transparent 70%),
-        radial-gradient(46% 44% at 18% 84%, var(--glass-orb-4) 0%, transparent 68%),
-        linear-gradient(160deg, var(--glass-bg-1) 0%, var(--glass-bg-2) 48%, var(--glass-bg-3) 100%) !important;
+    background: linear-gradient(155deg, var(--glass-bg-1) 0%, var(--glass-bg-2) 50%, var(--glass-bg-3) 100%) !important;
     background-attachment: fixed !important;
     color: var(--glass-text) !important;
+    position: relative;
 }
 
-/* 2. Header atas transparan dengan frosted blur */
+[data-testid="stApp"]::before {
+    content: "";
+    position: fixed;
+    inset: -10%;
+    pointer-events: none;
+    z-index: 0;
+    background:
+        radial-gradient(46% 42% at 14% 12%, var(--glass-orb-1) 0%, transparent 66%),
+        radial-gradient(44% 44% at 86% 16%, var(--glass-orb-2) 0%, transparent 68%),
+        radial-gradient(48% 42% at 72% 86%, var(--glass-orb-3) 0%, transparent 70%);
+    animation: auroraDrift 22s ease-in-out infinite;
+    will-change: transform;
+}
+
+[data-testid="stApp"]::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image: radial-gradient(var(--glass-grid-dot) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: radial-gradient(ellipse 80% 75% at 50% 35%, #000 35%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 75% at 50% 35%, #000 35%, transparent 100%);
+}
+
+[data-testid="stAppViewContainer"] > * {
+    position: relative;
+    z-index: 1;
+}
+
+/* ==========================================================================
+   3. HEADER & MAIN CONTAINER
+   ========================================================================== */
 [data-testid="stHeader"] {
     background: var(--glass-header-bg) !important;
-    backdrop-filter: blur(22px) saturate(180%) !important;
-    -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+    backdrop-filter: blur(24px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
     border-bottom: 1px solid var(--glass-border-subtle) !important;
 }
 
-/* 3. Ruang atas agar judul halaman tidak terpotong & animasi masuk halus */
 [data-testid="stMainBlockContainer"] {
-    padding-top: 3.6rem !important;
-    animation: glassFadeIn 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    padding-top: 3.5rem !important;
+    animation: glassReveal 420ms var(--ease-spring) both;
 }
 
-/* 3b. Hierarki tipografi proporsional & kontras terjaga di Light maupun Dark */
+/* ==========================================================================
+   4. EDITORIAL TYPOGRAPHY HIERARCHY (Outfit Display + Plus Jakarta Sans)
+   ========================================================================== */
 [data-testid="stMainBlockContainer"] h1 {
-    font-size: clamp(1.65rem, 2.2vw, 2.05rem) !important;
+    font-size: clamp(1.78rem, 2.5vw, 2.25rem) !important;
     font-weight: 700 !important;
-    letter-spacing: -0.028em !important;
-    line-height: 1.2 !important;
+    letter-spacing: -0.025em !important;
+    line-height: 1.16 !important;
     margin-top: 0 !important;
-    padding-top: 0.15rem !important;
+    padding-top: 0.1rem !important;
     color: var(--glass-text) !important;
 }
 
 [data-testid="stMainBlockContainer"] h2 {
-    font-size: 1.28rem !important;
+    font-size: 1.32rem !important;
     font-weight: 650 !important;
-    letter-spacing: -0.018em !important;
-    line-height: 1.3 !important;
+    letter-spacing: -0.015em !important;
+    line-height: 1.28 !important;
     color: var(--glass-text) !important;
 }
 
 [data-testid="stMainBlockContainer"] h3 {
-    font-size: 1.04rem !important;
+    font-size: 1.06rem !important;
     font-weight: 600 !important;
-    letter-spacing: -0.01em !important;
     line-height: 1.35 !important;
     color: var(--glass-text) !important;
 }
@@ -128,62 +195,95 @@ def inject_glass_theme() -> None:
 [data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"] p,
 [data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"] li {
     font-size: 0.92rem;
-    line-height: 1.6;
+    line-height: 1.62;
 }
 
 [data-testid="stCaptionContainer"],
 [data-testid="stCaptionContainer"] p {
     font-size: 0.81rem !important;
-    line-height: 1.48 !important;
+    line-height: 1.5 !important;
     color: var(--glass-text-muted) !important;
 }
 
 [data-testid="stMetricLabel"],
 [data-testid="stMetricLabel"] p {
-    font-size: 0.80rem !important;
-    font-weight: 500 !important;
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.01em !important;
     color: var(--glass-text-muted) !important;
 }
 
 [data-testid="stMetricValue"],
 [data-testid="stMetricValue"] > div {
-    font-size: 1.52rem !important;
+    font-size: 1.56rem !important;
     font-weight: 700 !important;
     font-variant-numeric: tabular-nums !important;
     letter-spacing: -0.02em !important;
-    line-height: 1.2 !important;
+    line-height: 1.18 !important;
     color: var(--glass-text) !important;
 }
 
 [data-testid="stMetricDelta"] {
     font-variant-numeric: tabular-nums !important;
+    font-weight: 600 !important;
 }
 
-[data-testid="stSidebar"] h3 {
-    font-size: 1.12rem !important;
-    font-weight: 700 !important;
-    letter-spacing: -0.02em !important;
-    line-height: 1.28 !important;
-    color: var(--glass-text) !important;
-}
-
-/* 4. Sidebar bergaya panel Liquid Glass iOS */
+/* ==========================================================================
+   5. SIDEBAR LIQUID GLASS + FLOATING PILL NAVIGATION
+   ========================================================================== */
 [data-testid="stSidebar"],
 [data-testid="stSidebar"] > div:first-child {
     background: linear-gradient(180deg, var(--glass-sidebar-top) 0%, var(--glass-sidebar-bot) 100%) !important;
-    backdrop-filter: blur(30px) saturate(190%) !important;
-    -webkit-backdrop-filter: blur(30px) saturate(190%) !important;
+    backdrop-filter: blur(32px) saturate(190%) !important;
+    -webkit-backdrop-filter: blur(32px) saturate(190%) !important;
 }
 
 [data-testid="stSidebar"] {
     border-right: 1px solid var(--glass-border) !important;
     box-shadow:
-        6px 0 32px var(--glass-shadow-color),
-        1px 0 0 var(--glass-outer-ring),
+        8px 0 36px var(--glass-shadow-color),
         inset -1px 0 0 var(--glass-specular-bottom);
 }
 
-/* 5. Kartu Liquid Glass (DOM aktual Streamlit 1.68) */
+[data-testid="stSidebar"] h3 {
+    font-size: 1.18rem !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em !important;
+    line-height: 1.25 !important;
+    color: var(--glass-text) !important;
+}
+
+[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] {
+    gap: 6px !important;
+}
+
+[data-testid="stSidebar"] [data-testid="stRadio"] label {
+    padding: 0.56rem 0.85rem !important;
+    border-radius: 12px !important;
+    border: 1px solid transparent !important;
+    transition:
+        background 180ms var(--ease-snappy),
+        border-color 180ms var(--ease-snappy),
+        transform 180ms var(--ease-spring) !important;
+}
+
+[data-testid="stSidebar"] [data-testid="stRadio"] label:hover {
+    background: var(--glass-seg-hover) !important;
+    border-color: var(--glass-border-subtle) !important;
+    transform: translateX(3px);
+}
+
+[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--glass-primary-1) 20%, transparent), color-mix(in srgb, var(--glass-primary-2) 14%, transparent)) !important;
+    border-color: var(--glass-border-hover) !important;
+    box-shadow:
+        0 6px 18px var(--glass-shadow-color),
+        inset 0 1px 0 var(--glass-specular-top) !important;
+}
+
+/* ==========================================================================
+   6. BENTO GLASS CARDS + STAGGERED ENTRANCE + SPRING HOVER
+   ========================================================================== */
 [data-testid="stGridCellContent"] > [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"],
 [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"],
 [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"],
@@ -192,11 +292,11 @@ def inject_glass_theme() -> None:
     background: linear-gradient(
         145deg,
         var(--glass-card-top) 0%,
-        var(--glass-card-mid) 55%,
+        var(--glass-card-mid) 54%,
         var(--glass-card-bot) 100%
     ) !important;
-    backdrop-filter: blur(26px) saturate(190%) !important;
-    -webkit-backdrop-filter: blur(26px) saturate(190%) !important;
+    backdrop-filter: blur(26px) saturate(185%) !important;
+    -webkit-backdrop-filter: blur(26px) saturate(185%) !important;
     border: 1px solid var(--glass-border) !important;
     border-radius: 20px !important;
     box-shadow:
@@ -205,11 +305,20 @@ def inject_glass_theme() -> None:
         inset 0 1.5px 0 var(--glass-specular-top),
         inset 0 -1px 0 var(--glass-specular-bottom) !important;
     transition:
-        transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 200ms ease,
-        background 200ms ease,
-        box-shadow 200ms ease !important;
+        transform 280ms var(--ease-spring),
+        border-color 220ms ease,
+        background 220ms ease,
+        box-shadow 260ms var(--ease-spring) !important;
 }
+
+[data-testid="stGridCellContent"] {
+    animation: cardStaggerIn 460ms var(--ease-spring) both;
+}
+[data-testid="stGridCellContent"]:nth-child(2) { animation-delay: 50ms; }
+[data-testid="stGridCellContent"]:nth-child(3) { animation-delay: 100ms; }
+[data-testid="stGridCellContent"]:nth-child(4) { animation-delay: 150ms; }
+[data-testid="stGridCellContent"]:nth-child(5) { animation-delay: 190ms; }
+[data-testid="stGridCellContent"]:nth-child(6) { animation-delay: 230ms; }
 
 [data-testid="stGridCellContent"] > [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"]:hover,
 [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"]:hover,
@@ -218,28 +327,21 @@ def inject_glass_theme() -> None:
     background: linear-gradient(
         145deg,
         var(--glass-card-hover-top) 0%,
-        var(--glass-card-hover-mid) 55%,
+        var(--glass-card-hover-mid) 54%,
         var(--glass-card-hover-bot) 100%
     ) !important;
     border-color: var(--glass-border-hover) !important;
     box-shadow:
-        0 18px 42px var(--glass-shadow-hover-color),
+        0 20px 44px var(--glass-shadow-hover-color),
         0 0 0 1px var(--glass-outer-ring),
-        0 0 24px var(--glass-glow-hover),
+        0 0 28px var(--glass-glow-hover),
         inset 0 1.5px 0 var(--glass-specular-top),
         inset 0 -1px 0 var(--glass-specular-bottom) !important;
-    transform: translateY(-3px);
+    transform: translateY(-4px) scale(1.005);
 }
 
-/* 5b. Hapus latar hitam solid pada sparkline st.metric */
-[data-testid="stMetricChart"] {
-    background: transparent !important;
-    background-color: transparent !important;
-    border: none !important;
-    border-radius: 12px !important;
-    overflow: hidden !important;
-}
-
+/* Hapus latar hitam solid pada sparkline st.metric */
+[data-testid="stMetricChart"],
 [data-testid="stMetricChart"] > div,
 [data-testid="stMetricChart"] .vega-embed,
 [data-testid="stMetricChart"] svg,
@@ -250,24 +352,26 @@ def inject_glass_theme() -> None:
 }
 
 [data-testid="stMetricChart"] svg rect.background,
-[data-testid="stMetricChart"] svg path.background {
+[data-testid="stMetricChart"] svg path.background,
+[data-testid="stMetricChart"] .marks rect:first-child {
     fill: transparent !important;
     stroke: transparent !important;
 }
 
-[data-testid="stMetricChart"] .marks rect:first-child {
-    fill: transparent !important;
-}
-
-/* 6. Tombol kapsul Liquid Glass */
+/* ==========================================================================
+   7. TACTILE SPRING BUTTONS + LIQUID SHEEN + FOCUS-VISIBLE RING (WCAG AA)
+   ========================================================================== */
 [data-testid="stBaseButton-secondary"],
 [data-testid="stBaseButton-primary"] {
     border-radius: 14px !important;
+    position: relative;
+    overflow: hidden;
     transition:
-        transform 170ms cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 170ms ease,
-        box-shadow 170ms ease,
-        background 170ms ease !important;
+        transform 220ms var(--ease-spring),
+        border-color 180ms ease,
+        box-shadow 220ms var(--ease-spring),
+        background 180ms ease,
+        filter 180ms ease !important;
 }
 
 [data-testid="stBaseButton-secondary"] {
@@ -277,14 +381,14 @@ def inject_glass_theme() -> None:
     -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
     border: 1px solid var(--glass-border) !important;
     box-shadow:
-        0 0 0 1px var(--glass-outer-ring),
+        0 4px 12px var(--glass-shadow-color),
         inset 0 1px 0 var(--glass-specular-top) !important;
 }
 
 [data-testid="stBaseButton-secondary"]:hover {
     background: var(--glass-control-hover) !important;
     border-color: var(--glass-border-hover) !important;
-    transform: translateY(-1px);
+    transform: translateY(-2px);
 }
 
 [data-testid="stBaseButton-primary"] {
@@ -292,16 +396,48 @@ def inject_glass_theme() -> None:
     color: #ffffff !important;
     border: 1px solid rgba(255, 255, 255, 0.34) !important;
     box-shadow:
-        0 8px 22px var(--glass-primary-shadow),
+        0 10px 26px var(--glass-primary-shadow),
         inset 0 1.5px 0 rgba(255, 255, 255, 0.42) !important;
 }
 
-[data-testid="stBaseButton-primary"]:hover {
-    transform: translateY(-1px);
-    filter: brightness(1.06);
+[data-testid="stBaseButton-primary"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform 520ms var(--ease-spring);
+    pointer-events: none;
 }
 
-/* 7. Input, selectbox, segmented control, expander, popover & tabel kaca */
+[data-testid="stBaseButton-primary"]:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+    box-shadow:
+        0 14px 32px var(--glass-primary-shadow),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.5) !important;
+}
+
+[data-testid="stBaseButton-primary"]:hover::after {
+    transform: translateX(120%);
+}
+
+[data-testid="stBaseButton-secondary"]:active,
+[data-testid="stBaseButton-primary"]:active {
+    transform: translateY(0) scale(0.98) !important;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid var(--glass-focus-ring) !important;
+    outline-offset: 2px !important;
+}
+
+/* ==========================================================================
+   8. INPUTS, SEGMENTED CONTROLS, TABLES, TABS, EXPANDER & POPOVER KELOLA
+   ========================================================================== */
 [data-baseweb="select"] > div,
 [data-baseweb="input"] > div,
 [data-baseweb="textarea"] > div {
@@ -313,6 +449,13 @@ def inject_glass_theme() -> None:
     box-shadow:
         0 0 0 1px var(--glass-outer-ring),
         inset 0 1px 0 var(--glass-specular-top);
+    transition: border-color 180ms ease, box-shadow 180ms ease !important;
+}
+
+[data-baseweb="select"] > div:hover,
+[data-baseweb="input"] > div:hover,
+[data-baseweb="textarea"] > div:hover {
+    border-color: var(--glass-border-hover) !important;
 }
 
 [data-testid="stButtonGroup"] [data-baseweb="button-group"],
@@ -334,7 +477,7 @@ def inject_glass_theme() -> None:
     border: 1px solid transparent !important;
     border-radius: 10px !important;
     box-shadow: none !important;
-    transition: background 150ms ease, color 150ms ease !important;
+    transition: background 160ms ease, color 160ms ease, transform 160ms var(--ease-spring) !important;
 }
 
 [data-testid="stBaseButton-segmented_control"]:hover {
@@ -349,7 +492,6 @@ def inject_glass_theme() -> None:
     box-shadow: 0 4px 14px var(--glass-primary-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.40) !important;
 }
 
-/* 7b. Chip kode inline & blok kode kaca transparan */
 [data-testid="stMarkdownContainer"] code,
 code {
     background: var(--glass-code-bg) !important;
@@ -377,7 +519,6 @@ pre code {
     padding: 0 !important;
 }
 
-/* 7c. Tabel st.table & st.dataframe menyatu dengan kartu kaca */
 [data-testid="stTable"] {
     background: transparent !important;
     border-radius: 14px !important;
@@ -410,7 +551,6 @@ pre code {
         0 0 0 1px var(--glass-outer-ring);
 }
 
-/* 7d. Rumus KaTeX / st.latex kontras tajam di Light maupun Dark */
 .katex-display {
     margin: 0.55rem 0 !important;
     overflow-x: auto;
@@ -422,17 +562,17 @@ pre code {
     color: var(--glass-text) !important;
 }
 
-/* Popover Kelola (portal BaseWeb): gunakan token tema aktif Streamlit agar tidak pernah putih pucat di mode Dark */
+/* Popover Kelola (portal BaseWeb): selalu selaras dengan tema aktif Streamlit (Light/Dark) */
 [data-baseweb="popover"] > div,
 [data-testid="stPopoverBody"] {
-    background: color-mix(in srgb, var(--secondary-background-color, #0f1b2d) 90%, transparent) !important;
+    background: color-mix(in srgb, var(--secondary-background-color, #0f1b2d) 92%, transparent) !important;
     backdrop-filter: blur(28px) saturate(190%) !important;
     -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
     border: 1px solid color-mix(in srgb, var(--text-color, #eef4f7) 18%, transparent) !important;
     border-radius: 18px !important;
     color: var(--text-color, #eef4f7) !important;
     box-shadow:
-        0 20px 48px rgba(0, 0, 0, 0.36),
+        0 22px 52px rgba(0, 0, 0, 0.38),
         inset 0 1px 0 color-mix(in srgb, var(--text-color, #ffffff) 16%, transparent) !important;
 }
 
@@ -500,7 +640,6 @@ pre code {
     background: transparent !important;
 }
 
-/* 7e. Alert, file uploader dropzone, dan tabs bergaya Liquid Glass */
 [data-testid="stAlert"] {
     border-radius: 16px !important;
     backdrop-filter: blur(16px) saturate(160%) !important;
@@ -544,7 +683,7 @@ pre code {
     border-radius: 10px !important;
     color: var(--glass-text-muted) !important;
     padding: 0.45rem 0.9rem !important;
-    transition: background 150ms ease, color 150ms ease !important;
+    transition: background 160ms ease, color 160ms ease !important;
 }
 
 [data-testid="stTabs"] [data-baseweb="tab"]:hover {
@@ -562,14 +701,21 @@ pre code {
     display: none !important;
 }
 
-/* 8. Hormati preferensi aksesibilitas reduced-motion */
+/* ==========================================================================
+   9. ACCESSIBILITY: REDUCED MOTION FALLBACK
+   ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
+    [data-testid="stApp"]::before,
     [data-testid="stMainBlockContainer"],
+    [data-testid="stGridCellContent"],
     [data-testid="stGridCellContent"] > [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"],
     [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] > [data-testid="stVerticalBlock"],
+    [data-testid="stVerticalBlockBorderWrapper"],
     [data-testid="stMetric"],
+    [data-testid="stSidebar"] [data-testid="stRadio"] label,
     [data-testid="stBaseButton-secondary"],
     [data-testid="stBaseButton-primary"],
+    [data-testid="stBaseButton-primary"]::after,
     [data-testid="stBaseButton-segmented_control"],
     [data-testid="stFileUploaderDropzone"],
     [data-testid="stTabs"] [data-baseweb="tab"] {
