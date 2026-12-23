@@ -13,7 +13,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from ui.components import kelompok_badge, render_analisis_makro, render_dataset_switcher
+from ui.components import kelompok_badge, render_analisis_makro
 from ui.state import AppContext
 from utils.kbli_catalog import KELOMPOK_URUTAN, SEKTOR_BY_KODE
 from utils.narrative_engine import deteksi_anomali_seri
@@ -114,7 +114,6 @@ def _render_kartu_sektor(ctx: AppContext, row_s: pd.Series) -> None:
 def render_sektor_grid(ctx: AppContext) -> None:
     """Merender beranda Kategori Sektor PDRB (Level 0)."""
     st.title("Kategori sektor PDRB", icon=":material/grid_view:", anchor=False)
-    render_dataset_switcher(ctx, "home")
     st.caption(
         f"{ctx.snap['wilayah']} · Tahun fokus {ctx.tahun_fokus} · Satuan tampilan {ctx.satuan_tampilan} · "
         "Klik salah satu kategori sektor untuk membuka diagram, subsektor, perhitungan, fenomena, dan anomali."

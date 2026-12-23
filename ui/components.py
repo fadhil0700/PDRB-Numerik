@@ -14,10 +14,11 @@ from utils.history_store import (
     ubah_judul_riwayat,
 )
 from utils.narrative_engine import buat_penjelasan_makro
+from utils.pdrb_engine import SATUAN_OPSI_TAMPILAN
 
 
 def render_dataset_switcher(ctx: AppContext, key_prefix: str) -> None:
-    """Tampilkan pemilih dataset aktif (khusus halaman Kategori sektor & Ringkasan makro)."""
+    """Tampilkan pemilih dataset aktif & popover Kelola (pengaturan tampilan + kelola dataset) di semua halaman."""
     snap = ctx.snap
     hist_all = daftar_riwayat()
     if hist_all.empty:
@@ -31,6 +32,18 @@ def render_dataset_switcher(ctx: AppContext, key_prefix: str) -> None:
     cur_id = snap.get("history_id")
     cur_idx = id_list.index(int(cur_id)) if (cur_id in id_list) else 0
 
+    tahun_tersedia = (
+        sorted([int(t) for t in ctx.total_df["tahun"].unique().tolist()], reverse=True)
+        if not ctx.total_df.empty
+        else [2025]
+    )
+    if st.session_state.get("global_tahun_fokus") not in tahun_tersedia:
+        st.session_state["global_tahun_fokus"] = tahun_tersedia[0]
+    if st.session_state.get("global_satuan_tampilan") not in SATUAN_OPSI_TAMPILAN:
+        st.session_state["global_satuan_tampilan"] = SATUAN_OPSI_TAMPILAN[0]
+    if st.session_state.get("global_desimal") not in (0, 1, 2, 3):
+        st.session_state["global_desimal"] = 2
+
     with st.container(horizontal=True, vertical_alignment="bottom"):
         picked_id = int(
             st.selectbox(
@@ -42,6 +55,30 @@ def render_dataset_switcher(ctx: AppContext, key_prefix: str) -> None:
             )
         )
         with st.popover("Kelola", icon=":material/tune:"):
+            # Bagian 1: Pengaturan tampilan global (dipindah dari sidebar)
+            st.markdown("**:material/display_settings: Pengaturan tampilan**")
+            st.selectbox(
+                "Tahun fokus",
+                options=tahun_tersedia,
+                key="global_tahun_fokus",
+            )
+            st.selectbox(
+                "Pembulatan satuan angka",
+                options=SATUAN_OPSI_TAMPILAN,
+                key="global_satuan_tampilan",
+                help="Ubah skala tampilan nilai ADHB/ADHK ke Ribu, Juta, Miliar, Triliun, atau Otomatis.",
+            )
+            st.segmented_control(
+                "Jumlah angka desimal",
+                options=[0, 1, 2, 3],
+                required=True,
+                key="global_desimal",
+            )
+
+            st.divider()
+
+            # Bagian 2: Kelola metadata & hapus dataset aktif
+            st.markdown("**:material/folder_managed: Kelola dataset aktif**")
             row_cur = hist_all[hist_all["id"] == picked_id].iloc[0]
             st.caption(
                 f"Sumber: {row_cur['sumber_detail']} · Satuan asli: {row_cur['satuan_input']} · "

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from ui.components import render_analisis_makro, render_dataset_switcher
+from ui.components import render_analisis_makro
 from ui.state import AppContext
 from utils.charts import (
     render_bar_horizontal,
@@ -36,7 +36,6 @@ def render_makro(ctx: AppContext) -> None:
     desimal = ctx.desimal
 
     st.title("Ringkasan makro PDRB", icon=":material/monitoring:", anchor=False)
-    render_dataset_switcher(ctx, "makro")
     st.caption(f"{snap['wilayah']} · Tahun fokus {tahun_fokus} · Satuan tampilan {satuan_tampilan}")
 
     c1, c2 = st.columns(2)

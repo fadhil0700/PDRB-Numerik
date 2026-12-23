@@ -25,11 +25,12 @@ from typing import Any
 
 import streamlit as st
 
+from ui.components import render_dataset_switcher
 from ui.glass_theme import inject_glass_theme
 from ui.sidebar import render_sidebar
 from ui.state import AppContext, hitung_cache, init_session_state
 from utils.history_store import init_db
-from utils.pdrb_engine import SATUAN_SINGKAT, faktor_konversi, resolusi_satuan
+from utils.pdrb_engine import SATUAN_OPSI_TAMPILAN, SATUAN_SINGKAT, faktor_konversi, resolusi_satuan
 from views import (
     render_compare,
     render_export,
@@ -57,11 +58,27 @@ init_session_state()
 snap: dict[str, Any] = st.session_state["active_snapshot"]
 hasil_calc = hitung_cache(snap["clean_df"].to_json(orient="records"))
 
-# 3. Render sidebar (navigasi & pengaturan tampilan global)
-nav_menu, tahun_fokus, satuan_pilihan, desimal = render_sidebar(hasil_calc["total_df"])
+# 3. Render sidebar (navigasi utama)
+nav_menu = render_sidebar()
 
-# 4. Resolusi skala satuan & susun konteks aplikasi untuk seluruh halaman
+# 4. Resolusi pengaturan tampilan global (diatur lewat popover Kelola) & susun konteks aplikasi
 total_df = hasil_calc["total_df"]
+tahun_tersedia = (
+    sorted([int(t) for t in total_df["tahun"].unique().tolist()], reverse=True)
+    if not total_df.empty
+    else [2025]
+)
+if st.session_state.get("global_tahun_fokus") not in tahun_tersedia:
+    st.session_state["global_tahun_fokus"] = tahun_tersedia[0]
+if st.session_state.get("global_satuan_tampilan") not in SATUAN_OPSI_TAMPILAN:
+    st.session_state["global_satuan_tampilan"] = SATUAN_OPSI_TAMPILAN[0]
+if st.session_state.get("global_desimal") not in (0, 1, 2, 3):
+    st.session_state["global_desimal"] = 2
+
+tahun_fokus = int(st.session_state["global_tahun_fokus"])
+satuan_pilihan = str(st.session_state["global_satuan_tampilan"])
+desimal = int(st.session_state["global_desimal"])
+
 nilai_maks_global = float(total_df["total_adhb"].max()) if not total_df.empty else 0.0
 satuan_tampilan = resolusi_satuan(satuan_pilihan, snap["satuan_input"], nilai_maks_global)
 faktor_tampil = faktor_konversi(snap["satuan_input"], satuan_tampilan)
@@ -81,7 +98,10 @@ ctx = AppContext(
     desimal=desimal,
 )
 
-# 5. Tampilkan notifikasi sukses lintas-rerun bila baru saja mengimpor/menyimpan data
+# 5. Bar pemilih dataset & tombol Kelola (tampil di semua halaman: Panduan, Sektor, Makro, Input, Bandingkan, Export)
+render_dataset_switcher(ctx, "global")
+
+# 6. Tampilkan notifikasi sukses lintas-rerun bila baru saja mengimpor/menyimpan data
 _flash_msg = st.session_state.pop("_flash_success", None)
 if _flash_msg:
     st.success(_flash_msg, icon=":material/check_circle:")

@@ -422,16 +422,58 @@ pre code {
     color: var(--glass-text) !important;
 }
 
+/* Popover Kelola (portal BaseWeb): gunakan token tema aktif Streamlit agar tidak pernah putih pucat di mode Dark */
+[data-baseweb="popover"] > div,
 [data-testid="stPopoverBody"] {
-    background: var(--glass-popover-bg) !important;
+    background: color-mix(in srgb, var(--secondary-background-color, #0f1b2d) 90%, transparent) !important;
     backdrop-filter: blur(28px) saturate(190%) !important;
     -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
-    border: 1px solid var(--glass-border) !important;
+    border: 1px solid color-mix(in srgb, var(--text-color, #eef4f7) 18%, transparent) !important;
     border-radius: 18px !important;
+    color: var(--text-color, #eef4f7) !important;
     box-shadow:
-        0 18px 42px var(--glass-shadow-hover-color),
-        0 0 0 1px var(--glass-outer-ring),
-        inset 0 1px 0 var(--glass-specular-top) !important;
+        0 20px 48px rgba(0, 0, 0, 0.36),
+        inset 0 1px 0 color-mix(in srgb, var(--text-color, #ffffff) 16%, transparent) !important;
+}
+
+[data-testid="stPopoverBody"] label,
+[data-testid="stPopoverBody"] [data-testid="stWidgetLabel"] p,
+[data-testid="stPopoverBody"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stPopoverBody"] [data-testid="stMarkdownContainer"] strong {
+    color: var(--text-color, #eef4f7) !important;
+}
+
+[data-testid="stPopoverBody"] [data-testid="stCaptionContainer"],
+[data-testid="stPopoverBody"] [data-testid="stCaptionContainer"] p {
+    color: color-mix(in srgb, var(--text-color, #eef4f7) 72%, transparent) !important;
+}
+
+[data-testid="stPopoverBody"] [data-testid="stBaseButton-secondary"] {
+    background: color-mix(in srgb, var(--background-color, #081320) 68%, transparent) !important;
+    color: var(--text-color, #eef4f7) !important;
+    border: 1px solid color-mix(in srgb, var(--text-color, #eef4f7) 20%, transparent) !important;
+}
+
+[data-testid="stPopoverBody"] [data-testid="stBaseButton-secondary"]:hover {
+    background: color-mix(in srgb, var(--text-color, #eef4f7) 14%, transparent) !important;
+    border-color: color-mix(in srgb, var(--text-color, #eef4f7) 36%, transparent) !important;
+}
+
+[data-testid="stPopoverBody"] [data-baseweb="input"] > div,
+[data-testid="stPopoverBody"] [data-baseweb="select"] > div {
+    background: color-mix(in srgb, var(--background-color, #081320) 76%, transparent) !important;
+    border: 1px solid color-mix(in srgb, var(--text-color, #eef4f7) 18%, transparent) !important;
+    color: var(--text-color, #eef4f7) !important;
+}
+
+[data-testid="stPopoverBody"] [data-testid="stButtonGroup"] [data-baseweb="button-group"],
+[data-testid="stPopoverBody"] [data-testid="stButtonGroup"] > div:last-child {
+    background: color-mix(in srgb, var(--background-color, #081320) 76%, transparent) !important;
+    border: 1px solid color-mix(in srgb, var(--text-color, #eef4f7) 18%, transparent) !important;
+}
+
+[data-testid="stPopoverBody"] [data-testid="stBaseButton-segmented_control"] {
+    color: var(--text-color, #eef4f7) !important;
 }
 
 [data-testid="stExpander"] {
