@@ -748,12 +748,16 @@ def render_kuadran_sektor(
             "label": {
                 "show": True,
                 "position": "top",
-                "distance": 6,
+                "distance": 7,
                 "formatter": "{@Kode}",
                 "color": c["data_label"],
-                "fontSize": 12,
+                "fontSize": 11,
                 "fontWeight": 600,
                 "textBorderWidth": 0,
+            },
+            "labelLayout": {
+                "hideOverlap": False,
+                "moveOverlap": "shiftY",
             },
         }
         if not mark_line_attached and codes:
@@ -764,15 +768,34 @@ def render_kuadran_sektor(
     if not mark_line_attached and series:
         series[0]["markLine"] = mark_line_spec
 
-    x_max = round(max(float(plot_df["Pangsa ADHB (%)"].max()), avg_pangsa) * 1.15 + 1.0, 1)
+    x_vals = plot_df["Pangsa ADHB (%)"].astype(float)
+    use_log_x = bool((x_vals > 0).all() and float(x_vals.max()) >= 20.0 and float(x_vals.min()) < 2.0)
+    x_min_log = 0.03 if float(x_vals.min()) < 0.1 else 0.1
+    x_max = round(max(float(x_vals.max()), avg_pangsa) * 1.15 + 1.0, 1)
+
     y_max_raw = float(plot_df["Pertumbuhan YoY (%)"].max())
     y_min_raw = float(plot_df["Pertumbuhan YoY (%)"].min())
     y_span = max(y_max_raw - y_min_raw, 2.0)
-    y_max = round(y_max_raw + max(y_span * 0.22, 1.0), 1)
-    y_min = round(y_min_raw - max(y_span * 0.18, 0.8), 1)
+    y_max = round(y_max_raw + max(y_span * 0.24, 1.2), 1)
+    y_min = round(y_min_raw - max(y_span * 0.20, 1.0), 1)
+
+    x_axis_spec: dict[str, Any] = {
+        "type": "log" if use_log_x else "value",
+        "name": "Pangsa ADHB (% · skala log)" if use_log_x else "Pangsa ADHB (%)",
+        "nameLocation": "middle",
+        "nameGap": 28,
+        "nameTextStyle": _axis_name_style(c),
+        "min": x_min_log if use_log_x else 0,
+        "max": 100 if use_log_x else x_max,
+        **_CLEAN_AXIS_CHROME,
+        "splitLine": {"show": False},
+        "axisLabel": _axis_label(c, formatter="{value}%"),
+    }
 
     spec = {
         "backgroundColor": "transparent",
+        "animationDuration": 450,
+        "animationEasing": "cubicOut",
         "tooltip": _frosted_tooltip(
             c,
             trigger="item",
@@ -784,20 +807,13 @@ def render_kuadran_sektor(
             ),
         ),
         "legend": _legend_top(c, icon="circle"),
-        "grid": {"left": "4%", "right": "5%", "top": 50, "bottom": 36, "containLabel": True},
+        "grid": {"left": "4%", "right": "5%", "top": 52, "bottom": 40, "containLabel": True},
+        "dataZoom": [
+            {"type": "inside", "xAxisIndex": 0},
+            {"type": "inside", "yAxisIndex": 0},
+        ],
         "dataset": datasets,
-        "xAxis": {
-            "type": "value",
-            "name": "Pangsa ADHB (%)",
-            "nameLocation": "middle",
-            "nameGap": 26,
-            "nameTextStyle": _axis_name_style(c),
-            "min": 0,
-            "max": x_max,
-            **_CLEAN_AXIS_CHROME,
-            "splitLine": _subtle_split_line(c),
-            "axisLabel": _axis_label(c, formatter="{value}%"),
-        },
+        "xAxis": x_axis_spec,
         "yAxis": {
             "type": "value",
             "name": "YoY ADHK (%)",
