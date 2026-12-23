@@ -98,8 +98,9 @@ ctx = AppContext(
     desimal=desimal,
 )
 
-# 5. Bar pemilih dataset & tombol Kelola (tampil di semua halaman: Panduan, Sektor, Makro, Input, Bandingkan, Export)
-render_dataset_switcher(ctx, "global")
+# 5. Bar pemilih dataset & tombol Kelola (tampil di Kategori sektor, Ringkasan makro, dan Export & validasi)
+if nav_menu not in ("Panduan & kamus", "Bandingkan data", "Input & data luar"):
+    render_dataset_switcher(ctx, "global")
 
 # 6. Tampilkan notifikasi sukses lintas-rerun bila baru saja mengimpor/menyimpan data
 _flash_msg = st.session_state.pop("_flash_success", None)
