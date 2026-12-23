@@ -135,9 +135,9 @@ def render_tren_adhb_adhk(
     key: str,
     adhb_col: str = "adhb",
     adhk_col: str = "adhk",
-    height: int = 310,
+    height: int = 320,
 ) -> None:
-    """Diagram tren ADHB vs ADHK per tahun dengan batang membulat yang seragam."""
+    """Diagram tren ADHB (batang gradien) vs ADHK (garis halus + area) bergaya Tufte modern."""
     if df.empty:
         st.caption("Belum ada data untuk ditampilkan pada grafik tren.")
         return
@@ -158,18 +158,41 @@ def render_tren_adhb_adhk(
 
     c = _chart_colors()
     fmt_num = f"%,.{desimal}f"
-    bar_style = {"borderRadius": [8, 8, 0, 0]}
+    adhb_grad = {
+        "type": "linear",
+        "x": 0,
+        "y": 0,
+        "x2": 0,
+        "y2": 1,
+        "colorStops": [
+            {"offset": 0, "color": "#14b8a6"},
+            {"offset": 1, "color": "rgba(15, 118, 110, 0.28)"},
+        ],
+    }
+    adhk_area = {
+        "type": "linear",
+        "x": 0,
+        "y": 0,
+        "x2": 0,
+        "y2": 1,
+        "colorStops": [
+            {"offset": 0, "color": "rgba(56, 189, 248, 0.26)"},
+            {"offset": 1, "color": "rgba(56, 189, 248, 0.01)"},
+        ],
+    }
 
     spec = {
         "backgroundColor": "transparent",
+        "animationDuration": 420,
+        "animationEasing": "cubicOut",
         "tooltip": _frosted_tooltip(
             c,
             trigger="axis",
-            axisPointer=_shadow_pointer(c),
+            axisPointer={"type": "cross", "lineStyle": {"color": c["split_line"], "type": "dashed"}},
             valueFormatter=fmt_num,
         ),
         "legend": _legend_top(c),
-        "grid": {"left": "3%", "right": "3%", "top": 48, "bottom": 24, "containLabel": True},
+        "grid": {"left": "3%", "right": "4%", "top": 52, "bottom": 24, "containLabel": True},
         "dataset": {"source": plot_df},
         "xAxis": {
             "type": "category",
@@ -189,17 +212,27 @@ def render_tren_adhb_adhk(
             {
                 "type": "bar",
                 "name": col_b,
-                "barMaxWidth": 36,
-                "barGap": "20%",
-                "itemStyle": bar_style,
+                "barMaxWidth": 38,
+                "itemStyle": {"borderRadius": [10, 10, 2, 2], "color": adhb_grad},
                 "encode": {"x": "Tahun", "y": col_b},
+                "label": {
+                    "show": True,
+                    "position": "top",
+                    "distance": 6,
+                    "color": c["data_label"],
+                    "fontSize": 11,
+                    "fontWeight": 600,
+                },
             },
             {
-                "type": "bar",
+                "type": "line",
                 "name": col_k,
-                "barMaxWidth": 36,
-                "barGap": "20%",
-                "itemStyle": bar_style,
+                "smooth": 0.32,
+                "symbol": "circle",
+                "symbolSize": 8,
+                "lineStyle": {"width": 2.8, "color": "#38bdf8"},
+                "itemStyle": {"color": "#38bdf8", "borderColor": "#0f172a", "borderWidth": 1.5},
+                "areaStyle": {"color": adhk_area},
                 "encode": {"x": "Tahun", "y": col_k},
             },
         ],
@@ -211,6 +244,11 @@ def render_tren_adhb_adhk(
         key=key,
         alt=f"Perbandingan tren ADHB dan ADHK {judul_entitas} dalam satuan {satuan_tampilan}",
     )
+    st.caption(
+        "**Cara baca grafik:** **Batang ADHB** menunjukkan nilai ekonomi pada *harga tahun berjalan* (masih dipengaruhi inflasi/kenaikan harga), "
+        "sedangkan **garis ADHK** menunjukkan nilai riil pada *harga tetap tahun dasar* (murni pertumbuhan volume produksi). "
+        "Semakin lebar jarak antara batang ADHB dan garis ADHK, semakin besar pengaruh kenaikan harga (inflasi) pada periode tersebut."
+    )
 
 
 def render_yoy_dan_ihi(
@@ -218,9 +256,9 @@ def render_yoy_dan_ihi(
     *,
     judul_entitas: str,
     key: str,
-    height: int = 310,
+    height: int = 320,
 ) -> None:
-    """Diagram batang berkelompok pertumbuhan riil YoY ADHK (%) vs inflasi implisit IHI (%)."""
+    """Diagram kombinasi pertumbuhan riil YoY ADHK (batang gradien + garis rata-rata) vs inflasi implisit IHI (garis aksen)."""
     s = df.sort_values("tahun").dropna(subset=["yoy_adhk_pct"]).copy()
     if s.empty:
         st.caption("Dibutuhkan minimal 2 tahun berurutan untuk menampilkan grafik pertumbuhan YoY.")
@@ -244,46 +282,71 @@ def render_yoy_dan_ihi(
     v_max = float(all_vals.max()) if not all_vals.empty else 5.0
     v_min = float(all_vals.min()) if not all_vals.empty else 0.0
     span = max(abs(v_max - min(0.0, v_min)), 1.0)
-    y_max = round(max(v_max, 0.0) + max(span * 0.28, 1.2), 1)
-    y_min = round(v_min - max(span * 0.22, 1.0), 1) if v_min < 0 else 0
+    y_max = round(max(v_max, 0.0) + max(span * 0.30, 1.4), 1)
+    y_min = round(v_min - max(span * 0.24, 1.0), 1) if v_min < 0 else 0
 
     c = _chart_colors()
-    bar_style = {"borderRadius": [8, 8, 0, 0]}
+    yoy_grad = {
+        "type": "linear",
+        "x": 0,
+        "y": 0,
+        "x2": 0,
+        "y2": 1,
+        "colorStops": [
+            {"offset": 0, "color": "#2dd4bf"},
+            {"offset": 1, "color": "rgba(15, 118, 110, 0.30)"},
+        ],
+    }
+    avg_yoy = round(float(plot_df[col_yoy].mean()), 2)
+
     series: list[dict[str, Any]] = [
         {
             "type": "bar",
             "name": col_yoy,
-            "barMaxWidth": 34,
-            "barGap": "22%",
-            "itemStyle": bar_style,
+            "barMaxWidth": 36,
+            "itemStyle": {"borderRadius": [10, 10, 2, 2], "color": yoy_grad},
             "encode": {"x": "Tahun", "y": col_yoy},
             "label": {
                 "show": True,
                 "position": "top",
                 "distance": 6,
                 "color": c["data_label"],
-                "fontSize": 12,
+                "fontSize": 11,
                 "fontWeight": 600,
                 "textBorderWidth": 0,
                 "formatter": f"{{@{col_yoy}}}%",
+            },
+            "markLine": {
+                "silent": True,
+                "symbol": ["none", "none"],
+                "lineStyle": {"type": "dashed", "color": "rgba(45, 212, 191, 0.55)", "width": 1.3},
+                "label": {
+                    "formatter": f"Rata-rata YoY {avg_yoy:.2f}%",
+                    "color": c["axis_name"],
+                    "fontSize": 10,
+                    "position": "insideEndTop",
+                },
+                "data": [{"yAxis": avg_yoy}],
             },
         }
     ]
     if has_ihi:
         series.append(
             {
-                "type": "bar",
+                "type": "line",
                 "name": col_ihi,
-                "barMaxWidth": 34,
-                "barGap": "22%",
-                "itemStyle": bar_style,
+                "smooth": 0.30,
+                "symbol": "circle",
+                "symbolSize": 8,
+                "lineStyle": {"width": 2.6, "color": "#f59e0b"},
+                "itemStyle": {"color": "#f59e0b", "borderColor": "#0f172a", "borderWidth": 1.5},
                 "encode": {"x": "Tahun", "y": col_ihi},
                 "label": {
                     "show": True,
-                    "position": "top",
+                    "position": "bottom",
                     "distance": 6,
-                    "color": c["data_label"],
-                    "fontSize": 12,
+                    "color": "#f59e0b",
+                    "fontSize": 11,
                     "fontWeight": 600,
                     "textBorderWidth": 0,
                     "formatter": f"{{@{col_ihi}}}%",
@@ -293,14 +356,16 @@ def render_yoy_dan_ihi(
 
     spec = {
         "backgroundColor": "transparent",
+        "animationDuration": 420,
+        "animationEasing": "cubicOut",
         "tooltip": _frosted_tooltip(
             c,
             trigger="axis",
-            axisPointer=_shadow_pointer(c),
+            axisPointer={"type": "cross", "lineStyle": {"color": c["split_line"], "type": "dashed"}},
             valueFormatter="%.2f%%",
         ),
         "legend": _legend_top(c),
-        "grid": {"left": "3%", "right": "3%", "top": 48, "bottom": 24, "containLabel": True},
+        "grid": {"left": "3%", "right": "4%", "top": 52, "bottom": 24, "containLabel": True},
         "dataset": {"source": plot_df},
         "xAxis": {
             "type": "category",
@@ -326,6 +391,12 @@ def render_yoy_dan_ihi(
         height=height,
         key=key,
         alt=f"Perbandingan laju pertumbuhan riil YoY ADHK dan inflasi implisit IHI untuk {judul_entitas}",
+    )
+    st.caption(
+        "**Cara baca grafik:** **Batang Pertumbuhan Riil YoY (%)** mengukur kenaikan output ekonomi nyata dibanding tahun sebelumnya "
+        "(positif = ekspansi, negatif = kontraksi, garis putus-putus = rata-rata periode). "
+        "**Garis Inflasi Implisit IHI (%)** mengukur perubahan rata-rata harga produsen dari tahun ke tahun — jika inflasi implisit lebih tinggi "
+        "dari pertumbuhan riil, artinya kenaikan nilai nominal lebih banyak didorong oleh naiknya harga daripada volume produksi."
     )
 
 

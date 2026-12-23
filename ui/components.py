@@ -107,9 +107,11 @@ def render_dataset_switcher(ctx: AppContext, key_prefix: str) -> None:
                         st.session_state["active_snapshot"]["catatan"] = c_edit.strip()
                     st.toast("Judul dataset diperbarui.", icon=":material/check_circle:")
                     st.rerun()
-                if len(id_list) > 1 and st.button(
+                if st.button(
                     "Hapus",
                     icon=":material/delete:",
+                    disabled=(len(id_list) <= 1),
+                    help="Minimal harus ada 1 dataset tersimpan." if len(id_list) <= 1 else "Hapus dataset ini dari riwayat tersimpan.",
                     key=f"{key_prefix}_pop_del_{picked_id}",
                 ):
                     hapus_riwayat(picked_id)

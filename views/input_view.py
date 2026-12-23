@@ -683,3 +683,42 @@ def render_input(ctx: AppContext) -> None:
         _render_tab_eksternal()
     else:
         _render_tab_kalkulator(ctx)
+
+    # Panel khusus kelola & hapus dataset yang sudah ditambahkan
+    from utils.history_store import daftar_riwayat, hapus_riwayat
+
+    hist_all = daftar_riwayat()
+    if not hist_all.empty:
+        st.space("small")
+        with st.container(border=True):
+            st.markdown("**:material/folder_delete: Dataset tersimpan & hapus dataset**")
+            st.caption(
+                f"Total {len(hist_all)} dataset tersimpan di riwayat lokal. "
+                "Anda dapat menghapus dataset yang sudah ditambahkan (minimal 1 dataset harus tetap tersisa)."
+            )
+            cur_id = ctx.snap.get("history_id")
+            can_delete = len(hist_all) > 1
+            for _, row in hist_all.iterrows():
+                rid = int(row["id"])
+                is_active = rid == cur_id
+                with st.container(horizontal=True, vertical_alignment="center"):
+                    badge = " :green-badge[Aktif]" if is_active else ""
+                    st.markdown(
+                        f"**#{rid} · {row['judul']}**{badge}  \n"
+                        f"<span style='font-size:0.82rem;opacity:0.75'>"
+                        f"{row['wilayah']} · {row['rentang_tahun']} · {row['satuan_input']} · Disimpan {row['waktu_simpan']}"
+                        f"</span>",
+                        unsafe_allow_html=True,
+                    )
+                    if st.button(
+                        "Hapus",
+                        icon=":material/delete:",
+                        disabled=not can_delete,
+                        help="Minimal 1 dataset harus tersisa." if not can_delete else f"Hapus dataset #{rid}",
+                        key=f"input_del_ds_{rid}",
+                    ):
+                        hapus_riwayat(rid)
+                        if is_active:
+                            st.session_state["active_snapshot"] = None
+                        st.session_state["_flash_success"] = f"Dataset #{rid} ({row['judul']}) berhasil dihapus."
+                        st.rerun()
