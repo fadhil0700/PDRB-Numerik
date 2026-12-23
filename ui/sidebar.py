@@ -29,8 +29,18 @@ def render_sidebar() -> str:
         st.session_state["nav_menu"] = "Panduan & kamus"
 
     with st.sidebar:
-        st.markdown("### :material/analytics: Kalkulator PDRB")
-        st.caption("Analisis berjenjang subsektor ke sektor")
+        st.markdown(
+            """
+            <div style="padding: 0.25rem 0.2rem 0.75rem 0.2rem;">
+                <div style="display:flex;align-items:center;gap:0.55rem;margin-bottom:0.25rem;">
+                    <span style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:10px;background:linear-gradient(135deg,#059669,#0ea5e9);color:#fff;font-weight:800;font-size:0.9rem;box-shadow:0 4px 12px rgba(16,185,129,0.32);">P</span>
+                    <span style="font-family:'Outfit',sans-serif;font-weight:700;font-size:1.12rem;letter-spacing:-0.02em;">PDRB Analytics</span>
+                </div>
+                <div style="font-size:0.76rem;opacity:0.72;padding-left:2px;">KBLI 2009 · Subsektor → Sektor → Makro</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
         nav_menu = st.radio(
             "Navigasi utama",

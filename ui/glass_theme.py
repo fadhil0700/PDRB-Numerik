@@ -22,53 +22,53 @@ def inject_glass_theme() -> None:
 [data-testid="stSidebar"],
 [data-testid="stHeader"],
 [data-testid="stPopoverBody"] {
-    --glass-bg-1: light-dark(#dcecf9, #0c172b);
-    --glass-bg-2: light-dark(#e3f4f1, #11223d);
-    --glass-bg-3: light-dark(#e1e7fb, #131e3a);
+    --glass-bg-1: light-dark(#f4f7fb, #0b0f19);
+    --glass-bg-2: light-dark(#eef5f3, #0f1624);
+    --glass-bg-3: light-dark(#f1f4fb, #0d1220);
 
-    --glass-orb-1: light-dark(rgba(20, 184, 166, 0.34), rgba(45, 212, 191, 0.38));
-    --glass-orb-2: light-dark(rgba(56, 189, 248, 0.32), rgba(56, 189, 248, 0.35));
-    --glass-orb-3: light-dark(rgba(129, 140, 248, 0.28), rgba(129, 140, 248, 0.32));
-    --glass-orb-4: light-dark(rgba(52, 211, 153, 0.26), rgba(52, 211, 153, 0.26));
-    --glass-grid-dot: light-dark(rgba(15, 45, 75, 0.065), rgba(148, 163, 184, 0.10));
+    --glass-orb-1: light-dark(rgba(16, 185, 129, 0.16), rgba(16, 185, 129, 0.22));
+    --glass-orb-2: light-dark(rgba(56, 189, 248, 0.16), rgba(56, 189, 248, 0.18));
+    --glass-orb-3: light-dark(rgba(99, 102, 241, 0.12), rgba(99, 102, 241, 0.16));
+    --glass-orb-4: light-dark(rgba(52, 211, 153, 0.12), rgba(52, 211, 153, 0.14));
+    --glass-grid-dot: light-dark(rgba(15, 23, 42, 0.045), rgba(148, 163, 184, 0.065));
 
-    --glass-card-top: light-dark(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.15));
-    --glass-card-mid: light-dark(rgba(255, 255, 255, 0.44), rgba(255, 255, 255, 0.07));
-    --glass-card-bot: light-dark(rgba(232, 246, 255, 0.62), rgba(56, 189, 248, 0.11));
+    --glass-card-top: light-dark(rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.065));
+    --glass-card-mid: light-dark(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.035));
+    --glass-card-bot: light-dark(rgba(255, 255, 255, 0.84), rgba(16, 185, 129, 0.045));
 
-    --glass-card-hover-top: light-dark(rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.22));
-    --glass-card-hover-mid: light-dark(rgba(255, 255, 255, 0.64), rgba(255, 255, 255, 0.11));
-    --glass-card-hover-bot: light-dark(rgba(224, 244, 255, 0.80), rgba(45, 212, 191, 0.16));
+    --glass-card-hover-top: light-dark(rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.10));
+    --glass-card-hover-mid: light-dark(rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.055));
+    --glass-card-hover-bot: light-dark(rgba(248, 252, 255, 0.94), rgba(16, 185, 129, 0.08));
 
-    --glass-sidebar-top: light-dark(rgba(255, 255, 255, 0.64), rgba(19, 34, 60, 0.72));
-    --glass-sidebar-bot: light-dark(rgba(224, 240, 252, 0.56), rgba(13, 24, 46, 0.80));
-    --glass-header-bg: light-dark(rgba(230, 243, 253, 0.64), rgba(14, 26, 48, 0.56));
+    --glass-sidebar-top: light-dark(rgba(255, 255, 255, 0.82), rgba(13, 18, 30, 0.86));
+    --glass-sidebar-bot: light-dark(rgba(244, 248, 252, 0.78), rgba(9, 13, 23, 0.92));
+    --glass-header-bg: light-dark(rgba(248, 250, 252, 0.72), rgba(11, 15, 25, 0.68));
 
-    --glass-control-bg: light-dark(rgba(255, 255, 255, 0.66), rgba(255, 255, 255, 0.10));
-    --glass-control-hover: light-dark(rgba(255, 255, 255, 0.90), rgba(255, 255, 255, 0.18));
+    --glass-control-bg: light-dark(rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.055));
+    --glass-control-hover: light-dark(rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.11));
 
-    --glass-border: light-dark(rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.22));
-    --glass-border-hover: light-dark(rgba(13, 148, 136, 0.52), rgba(94, 234, 212, 0.58));
-    --glass-border-subtle: light-dark(rgba(15, 45, 75, 0.12), rgba(255, 255, 255, 0.15));
-    --glass-outer-ring: light-dark(rgba(15, 45, 75, 0.06), rgba(255, 255, 255, 0.04));
-    --glass-specular-top: light-dark(rgba(255, 255, 255, 1.0), rgba(255, 255, 255, 0.44));
-    --glass-specular-bottom: light-dark(rgba(14, 165, 233, 0.16), rgba(56, 189, 248, 0.18));
+    --glass-border: light-dark(rgba(15, 23, 42, 0.09), rgba(255, 255, 255, 0.10));
+    --glass-border-hover: light-dark(rgba(5, 150, 105, 0.42), rgba(52, 211, 153, 0.48));
+    --glass-border-subtle: light-dark(rgba(15, 23, 42, 0.07), rgba(255, 255, 255, 0.08));
+    --glass-outer-ring: light-dark(rgba(15, 23, 42, 0.03), rgba(255, 255, 255, 0.02));
+    --glass-specular-top: light-dark(rgba(255, 255, 255, 1.0), rgba(255, 255, 255, 0.18));
+    --glass-specular-bottom: light-dark(rgba(15, 23, 42, 0.04), rgba(16, 185, 129, 0.08));
 
-    --glass-shadow-color: light-dark(rgba(15, 35, 66, 0.10), rgba(4, 10, 24, 0.38));
-    --glass-shadow-hover-color: light-dark(rgba(15, 35, 66, 0.18), rgba(4, 10, 24, 0.50));
-    --glass-glow-hover: light-dark(rgba(13, 148, 136, 0.22), rgba(45, 212, 191, 0.26));
+    --glass-shadow-color: light-dark(rgba(15, 23, 42, 0.06), rgba(0, 0, 0, 0.36));
+    --glass-shadow-hover-color: light-dark(rgba(15, 23, 42, 0.11), rgba(0, 0, 0, 0.48));
+    --glass-glow-hover: light-dark(rgba(5, 150, 105, 0.12), rgba(16, 185, 129, 0.16));
 
-    --glass-primary-1: light-dark(#0d9488, #14b8a6);
-    --glass-primary-2: light-dark(#0284c7, #38bdf8);
-    --glass-primary-shadow: light-dark(rgba(13, 148, 136, 0.30), rgba(45, 212, 191, 0.40));
-    --glass-focus-ring: light-dark(#0d9488, #5eead4);
+    --glass-primary-1: light-dark(#059669, #10b981);
+    --glass-primary-2: light-dark(#0284c7, #0ea5e9);
+    --glass-primary-shadow: light-dark(rgba(5, 150, 105, 0.24), rgba(16, 185, 129, 0.34));
+    --glass-focus-ring: light-dark(#059669, #34d399);
 
-    --glass-seg-hover: light-dark(rgba(13, 148, 136, 0.12), rgba(255, 255, 255, 0.13));
-    --glass-code-bg: light-dark(rgba(13, 148, 136, 0.12), rgba(45, 212, 191, 0.14));
-    --glass-code-text: light-dark(#0f3d3e, #ccfbf1);
-    --glass-table-header-bg: light-dark(rgba(13, 148, 136, 0.10), rgba(255, 255, 255, 0.09));
+    --glass-seg-hover: light-dark(rgba(15, 23, 42, 0.05), rgba(255, 255, 255, 0.08));
+    --glass-code-bg: light-dark(rgba(5, 150, 105, 0.08), rgba(16, 185, 129, 0.12));
+    --glass-code-text: light-dark(#065f46, #a7f3d0);
+    --glass-table-header-bg: light-dark(rgba(15, 23, 42, 0.04), rgba(255, 255, 255, 0.05));
     --glass-text: light-dark(#0f172a, #f8fafc);
-    --glass-text-muted: light-dark(#334155, #cbd5e1);
+    --glass-text-muted: light-dark(#475569, #94a3b8);
 
     --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
     --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
@@ -162,7 +162,11 @@ def inject_glass_theme() -> None:
 }
 
 [data-testid="stMainBlockContainer"] {
-    padding-top: 3.5rem !important;
+    max-width: 1320px !important;
+    padding-top: 3.4rem !important;
+    padding-left: clamp(1.25rem, 2.5vw, 2.5rem) !important;
+    padding-right: clamp(1.25rem, 2.5vw, 2.5rem) !important;
+    padding-bottom: 3.5rem !important;
     animation: glassReveal 420ms var(--ease-spring) both;
 }
 
