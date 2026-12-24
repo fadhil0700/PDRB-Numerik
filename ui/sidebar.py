@@ -50,4 +50,25 @@ def render_sidebar() -> str:
             label_visibility="collapsed",
         )
 
+        st.divider()
+        st.markdown(
+            ":green-badge[:material/shield_lock: Mode Privasi Lokal]",
+        )
+        st.caption(
+            "Data yang Anda unggah hanya diproses di sesi privat perangkat Anda, "
+            "tidak disimpan ke database server bersama."
+        )
+        if st.button(
+            "Bersihkan data sesi",
+            icon=":material/cleaning_services:",
+            width="stretch",
+            help="Hapus seluruh data yang telah Anda unggah dari memori sesi dan kembali ke data simulasi awal.",
+            key="sidebar_reset_session_btn",
+        ):
+            from utils.history_store import reset_riwayat_sesi
+
+            reset_riwayat_sesi()
+            st.toast("Seluruh data sesi berhasil dibersihkan.", icon=":material/verified_user:")
+            st.rerun()
+
     return nav_menu

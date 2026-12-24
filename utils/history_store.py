@@ -1,9 +1,16 @@
 """
-Penyimpanan Riwayat Analisis Persisten berbasis SQLite (data/pdrb_history.db).
+Penyimpanan Riwayat Analisis Privat per Sesi (Session-Isolated Privacy Store)
+dengan fallback SQLite untuk pengujian lokal/CLI.
 
-Setiap kali pengguna mengimpor data baru, memproses input manual, atau mengambil
-data eksternal, hasil sebelumnya TIDAK hilang — tersimpan sebagai snapshot permanen
-lengkap dengan data mentah (raw), data bersih (clean), log audit, serta metadata.
+Keamanan & Privasi Data:
+- Saat berjalan di aplikasi web Streamlit, seluruh data yang diunggah/diinput
+  pengguna HANYA disimpan di memori sesi privat browser pengguna (`st.session_state`),
+  TIDAK pernah ditulis ke disk server bersama (mencegah kebocoran data lintas-pengguna
+  di Streamlit Cloud maupun jaringan lokal).
+- Data otomatis hilang saat tab ditutup atau saat pengguna menekan tombol
+  "Bersihkan data sesi".
+- Saat dipanggil dengan `db_path` khusus (mis. unit test / skrip lokal), tetap
+  mendukung SQLite secara penuh.
 """
 
 from __future__ import annotations
@@ -18,8 +25,46 @@ from typing import Any, Iterator
 
 import pandas as pd
 
-
 DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "pdrb_history.db"
+_SESSION_STORE_KEY = "_private_session_history"
+_SESSION_SEQ_KEY = "_private_session_seq"
+
+
+def _use_session_store(db_path: Path) -> bool:
+    """Gunakan memori sesi privat per pengguna saat berjalan di runtime Streamlit dengan path default."""
+    if db_path != DEFAULT_DB_PATH:
+        return False
+    try:
+        import streamlit as st
+        from streamlit.runtime.scriptrunner import get_script_run_ctx
+
+        return get_script_run_ctx() is not None and hasattr(st, "session_state")
+    except Exception:
+        return False
+
+
+def _get_session_store() -> dict[int, dict[str, Any]]:
+    import streamlit as st
+
+    if _SESSION_STORE_KEY not in st.session_state:
+        st.session_state[_SESSION_STORE_KEY] = {}
+    if _SESSION_SEQ_KEY not in st.session_state:
+        st.session_state[_SESSION_SEQ_KEY] = 0
+    return st.session_state[_SESSION_STORE_KEY]
+
+
+def reset_riwayat_sesi() -> None:
+    """Hapus seluruh data riwayat & snapshot aktif dari memori sesi pengguna saat ini."""
+    try:
+        import streamlit as st
+
+        st.session_state[_SESSION_STORE_KEY] = {}
+        st.session_state[_SESSION_SEQ_KEY] = 0
+        st.session_state["active_snapshot"] = None
+        st.session_state["selected_sektor"] = None
+        st.session_state["selected_subsektor"] = None
+    except Exception:
+        pass
 
 
 @contextmanager
@@ -34,7 +79,11 @@ def _connect(db_path: Path = DEFAULT_DB_PATH) -> Iterator[sqlite3.Connection]:
 
 
 def init_db(db_path: Path = DEFAULT_DB_PATH) -> None:
-    """Inisialisasi tabel riwayat bila belum ada."""
+    """Inisialisasi store (memori sesi privat di web, atau tabel SQLite untuk CLI/test)."""
+    if _use_session_store(db_path):
+        _get_session_store()
+        return
+
     with _connect(db_path) as conn:
         conn.execute(
             """
@@ -87,6 +136,61 @@ def hitung_hash_dataset(
     return h.hexdigest()
 
 
+def _bangun_metadata_snapshot(
+    *,
+    judul: str,
+    wilayah: str,
+    sumber_tipe: str,
+    sumber_detail: str,
+    satuan_input: str,
+    tahun_dasar: int,
+    raw_df: pd.DataFrame,
+    clean_df: pd.DataFrame,
+    audit_df: pd.DataFrame,
+    total_df: pd.DataFrame,
+    catatan: str,
+    data_hash: str,
+) -> dict[str, Any]:
+    tahun_vals = sorted(clean_df["tahun"].dropna().astype(int).unique().tolist()) if not clean_df.empty else []
+    rentang = f"{tahun_vals[0]}–{tahun_vals[-1]}" if len(tahun_vals) >= 2 else (str(tahun_vals[0]) if tahun_vals else "—")
+    tahun_last = tahun_vals[-1] if tahun_vals else None
+
+    adhb_last = None
+    adhk_last = None
+    yoy_last = None
+    if not total_df.empty and tahun_last is not None:
+        rt = total_df[total_df["tahun"] == tahun_last]
+        if not rt.empty:
+            adhb_last = float(rt.iloc[0]["total_adhb"]) if pd.notna(rt.iloc[0]["total_adhb"]) else None
+            adhk_last = float(rt.iloc[0]["total_adhk"]) if pd.notna(rt.iloc[0]["total_adhk"]) else None
+            yoy_last = float(rt.iloc[0]["yoy_adhk_pct"]) if pd.notna(rt.iloc[0]["yoy_adhk_pct"]) else None
+
+    jml_sek = int(clean_df["kode_sektor"].nunique()) if "kode_sektor" in clean_df.columns else 0
+    jml_sub = int(clean_df["subsektor"].nunique()) if "subsektor" in clean_df.columns else 0
+    waktu = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    return {
+        "judul": judul,
+        "wilayah": wilayah,
+        "sumber_tipe": sumber_tipe,
+        "sumber_detail": sumber_detail,
+        "waktu_simpan": waktu,
+        "satuan_input": satuan_input,
+        "tahun_dasar": int(tahun_dasar),
+        "rentang_tahun": rentang,
+        "tahun_terakhir": tahun_last,
+        "jumlah_sektor": jml_sek,
+        "jumlah_subsektor": jml_sub,
+        "jumlah_baris_bersih": int(len(clean_df)),
+        "jumlah_baris_disaring": int(len(audit_df)),
+        "total_adhb_terakhir": adhb_last,
+        "total_adhk_terakhir": adhk_last,
+        "yoy_terakhir": yoy_last,
+        "catatan": catatan,
+        "hash_data": data_hash,
+    }
+
+
 def simpan_riwayat(
     *,
     judul: str,
@@ -104,11 +208,45 @@ def simpan_riwayat(
     izinkan_duplikat: bool = False,
 ) -> tuple[int, bool]:
     """
-    Simpan snapshot baru ke SQLite.
+    Simpan snapshot baru ke memori sesi privat (web) atau SQLite (test/CLI).
     Mengembalikan (id_snapshot, apakah_baru_dibuat).
     """
     init_db(db_path)
     data_hash = hitung_hash_dataset(raw_df, clean_df, wilayah, satuan_input, tahun_dasar)
+    meta = _bangun_metadata_snapshot(
+        judul=judul,
+        wilayah=wilayah,
+        sumber_tipe=sumber_tipe,
+        sumber_detail=sumber_detail,
+        satuan_input=satuan_input,
+        tahun_dasar=tahun_dasar,
+        raw_df=raw_df,
+        clean_df=clean_df,
+        audit_df=audit_df,
+        total_df=total_df,
+        catatan=catatan,
+        data_hash=data_hash,
+    )
+
+    if _use_session_store(db_path):
+        import streamlit as st
+
+        store = _get_session_store()
+        if not izinkan_duplikat:
+            for rid in sorted(store.keys(), reverse=True):
+                if store[rid]["meta"]["hash_data"] == data_hash:
+                    return int(rid), False
+
+        st.session_state[_SESSION_SEQ_KEY] = int(st.session_state.get(_SESSION_SEQ_KEY, 0)) + 1
+        new_id = int(st.session_state[_SESSION_SEQ_KEY])
+        meta["id"] = new_id
+        store[new_id] = {
+            "meta": meta,
+            "raw_df": raw_df.copy(),
+            "clean_df": clean_df.copy(),
+            "audit_df": audit_df.copy(),
+        }
+        return new_id, True
 
     with _connect(db_path) as conn:
         if not izinkan_duplikat:
@@ -118,24 +256,6 @@ def simpan_riwayat(
             ).fetchone()
             if row is not None:
                 return int(row["id"]), False
-
-        tahun_vals = sorted(clean_df["tahun"].dropna().astype(int).unique().tolist()) if not clean_df.empty else []
-        rentang = f"{tahun_vals[0]}–{tahun_vals[-1]}" if len(tahun_vals) >= 2 else (str(tahun_vals[0]) if tahun_vals else "—")
-        tahun_last = tahun_vals[-1] if tahun_vals else None
-
-        adhb_last = None
-        adhk_last = None
-        yoy_last = None
-        if not total_df.empty and tahun_last is not None:
-            rt = total_df[total_df["tahun"] == tahun_last]
-            if not rt.empty:
-                adhb_last = float(rt.iloc[0]["total_adhb"]) if pd.notna(rt.iloc[0]["total_adhb"]) else None
-                adhk_last = float(rt.iloc[0]["total_adhk"]) if pd.notna(rt.iloc[0]["total_adhk"]) else None
-                yoy_last = float(rt.iloc[0]["yoy_adhk_pct"]) if pd.notna(rt.iloc[0]["yoy_adhk_pct"]) else None
-
-        jml_sek = int(clean_df["kode_sektor"].nunique()) if "kode_sektor" in clean_df.columns else 0
-        jml_sub = int(clean_df["subsektor"].nunique()) if "subsektor" in clean_df.columns else 0
-        waktu = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         cur = conn.execute(
             """
@@ -148,24 +268,24 @@ def simpan_riwayat(
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
-                judul,
-                wilayah,
-                sumber_tipe,
-                sumber_detail,
-                waktu,
-                satuan_input,
-                int(tahun_dasar),
-                rentang,
-                tahun_last,
-                jml_sek,
-                jml_sub,
-                int(len(clean_df)),
-                int(len(audit_df)),
-                adhb_last,
-                adhk_last,
-                yoy_last,
-                catatan,
-                data_hash,
+                meta["judul"],
+                meta["wilayah"],
+                meta["sumber_tipe"],
+                meta["sumber_detail"],
+                meta["waktu_simpan"],
+                meta["satuan_input"],
+                meta["tahun_dasar"],
+                meta["rentang_tahun"],
+                meta["tahun_terakhir"],
+                meta["jumlah_sektor"],
+                meta["jumlah_subsektor"],
+                meta["jumlah_baris_bersih"],
+                meta["jumlah_baris_disaring"],
+                meta["total_adhb_terakhir"],
+                meta["total_adhk_terakhir"],
+                meta["yoy_terakhir"],
+                meta["catatan"],
+                meta["hash_data"],
                 raw_df.to_json(orient="records", force_ascii=False, date_format="iso"),
                 clean_df.to_json(orient="records", force_ascii=False, date_format="iso"),
                 audit_df.to_json(orient="records", force_ascii=False, date_format="iso"),
@@ -178,6 +298,13 @@ def simpan_riwayat(
 def daftar_riwayat(db_path: Path = DEFAULT_DB_PATH) -> pd.DataFrame:
     """Ambil ringkasan seluruh riwayat analisis terbaru ke terlama."""
     init_db(db_path)
+    if _use_session_store(db_path):
+        store = _get_session_store()
+        if not store:
+            return pd.DataFrame()
+        rows = [store[rid]["meta"] for rid in sorted(store.keys(), reverse=True)]
+        return pd.DataFrame(rows)
+
     with _connect(db_path) as conn:
         rows = conn.execute(
             """
@@ -198,6 +325,18 @@ def daftar_riwayat(db_path: Path = DEFAULT_DB_PATH) -> pd.DataFrame:
 def muat_riwayat(record_id: int, db_path: Path = DEFAULT_DB_PATH) -> dict[str, Any] | None:
     """Muat penuh satu snapshot riwayat beserta DataFrame raw, clean, dan audit."""
     init_db(db_path)
+    if _use_session_store(db_path):
+        store = _get_session_store()
+        rec = store.get(int(record_id))
+        if rec is None:
+            return None
+        return {
+            "meta": dict(rec["meta"]),
+            "raw_df": rec["raw_df"].copy(),
+            "clean_df": rec["clean_df"].copy(),
+            "audit_df": rec["audit_df"].copy(),
+        }
+
     with _connect(db_path) as conn:
         row = conn.execute(
             "SELECT * FROM riwayat_analisis WHERE id = ?", (int(record_id),)
@@ -218,6 +357,14 @@ def muat_riwayat(record_id: int, db_path: Path = DEFAULT_DB_PATH) -> dict[str, A
 
 def ubah_judul_riwayat(record_id: int, judul_baru: str, catatan_baru: str = "", db_path: Path = DEFAULT_DB_PATH) -> None:
     init_db(db_path)
+    if _use_session_store(db_path):
+        store = _get_session_store()
+        rec = store.get(int(record_id))
+        if rec is not None:
+            rec["meta"]["judul"] = judul_baru.strip() or rec["meta"]["judul"]
+            rec["meta"]["catatan"] = catatan_baru.strip()
+        return
+
     with _connect(db_path) as conn:
         conn.execute(
             "UPDATE riwayat_analisis SET judul = ?, catatan = ? WHERE id = ?",
@@ -228,6 +375,11 @@ def ubah_judul_riwayat(record_id: int, judul_baru: str, catatan_baru: str = "", 
 
 def hapus_riwayat(record_id: int, db_path: Path = DEFAULT_DB_PATH) -> None:
     init_db(db_path)
+    if _use_session_store(db_path):
+        store = _get_session_store()
+        store.pop(int(record_id), None)
+        return
+
     with _connect(db_path) as conn:
         conn.execute("DELETE FROM riwayat_analisis WHERE id = ?", (int(record_id),))
         conn.commit()

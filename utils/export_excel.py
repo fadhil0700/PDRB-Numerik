@@ -100,6 +100,13 @@ ALL_EXPORT_OPTIONS: list[dict[str, str]] = LAMPIRAN_BPS_SPECS + EXTRA_SHEET_SPEC
 DEFAULT_LAMPIRAN_IDS: list[str] = [s["id"] for s in LAMPIRAN_BPS_SPECS]
 
 
+def _safe_excel_val(val: Any) -> Any:
+    """Cegah Excel/CSV formula injection pada teks yang diawali karakter formula (=, +, -, @)."""
+    if isinstance(val, str) and val and val[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + val
+    return val
+
+
 def _header_tahun_bps(tahun: int, status_map: dict[int, str]) -> str:
     """Format header tahun ala BPS: 2024* (Sementara), 2025** (Sangat Sementara)."""
     st = str(status_map.get(tahun, "") or "").lower()
@@ -337,7 +344,7 @@ def _tulis_sheet_lampiran_bps(
                 cell.value = "-" if c_idx >= 3 else ""
                 cell.alignment = Alignment(horizontal="center" if c_idx != 2 else "left", vertical="center")
             else:
-                cell.value = val
+                cell.value = _safe_excel_val(val)
                 if c_idx == 1:
                     cell.alignment = Alignment(horizontal="center", vertical="center")
                 elif c_idx == 2:
