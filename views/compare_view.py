@@ -195,6 +195,35 @@ def render_compare(ctx: AppContext) -> None:
     row_ta = row_ta_df.iloc[0]
     row_tb = row_tb_df.iloc[0]
 
+    # Ringkasan eksekutif otomatis perbandingan Data A vs Data B
+    fa_cmp = faktor_konversi(str(meta_a.get("satuan_input", "Juta Rp")), ctx.satuan_tampilan)
+    fb_cmp = faktor_konversi(str(meta_b.get("satuan_input", "Juta Rp")), ctx.satuan_tampilan)
+    adhb_a_val = float(row_ta.get("total_adhb", 0.0) or 0.0) * fa_cmp
+    adhb_b_val = float(row_tb.get("total_adhb", 0.0) or 0.0) * fb_cmp
+    yoy_a_val = row_ta.get("yoy_adhk_pct")
+    yoy_b_val = row_tb.get("yoy_adhk_pct")
+
+    insight_parts: list[str] = []
+    if adhb_b_val > 0:
+        diff_pct = ((adhb_a_val - adhb_b_val) / adhb_b_val) * 100.0
+        lebih_besar = lbl_short_a if adhb_a_val >= adhb_b_val else lbl_short_b
+        insight_parts.append(
+            f"**Skala ekonomi (ADHB):** **{lebih_besar}** lebih besar dengan selisih **{abs(diff_pct):.1f}%** "
+            f"({format_angka_id(adhb_a_val, ctx.desimal)} vs {format_angka_id(adhb_b_val, ctx.desimal)} {ctx.sat_short})."
+        )
+    if pd.notna(yoy_a_val) and pd.notna(yoy_b_val):
+        ya, yb = float(yoy_a_val), float(yoy_b_val)
+        lebih_cepat = lbl_short_a if ya >= yb else lbl_short_b
+        insight_parts.append(
+            f"**Laju pertumbuhan riil (YoY ADHK):** **{lebih_cepat}** tumbuh lebih cepat "
+            f"({format_angka_id(ya, 2, True)}% vs {format_angka_id(yb, 2, True)}%, selisih {abs(ya - yb):.2f} poin persen)."
+        )
+    if insight_parts:
+        with st.container(border=True):
+            st.markdown("**:material/auto_awesome: Ringkasan eksekutif perbandingan**")
+            for p_txt in insight_parts:
+                st.markdown(f"- {p_txt}")
+
     # Cek apakah pengguna sedang masuk ke drill-down perbandingan 1 sektor
     cmp_sek_sel: str | None = st.session_state.get("compare_sektor_kode")
     if cmp_sek_sel is not None:

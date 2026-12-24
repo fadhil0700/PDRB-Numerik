@@ -127,6 +127,11 @@ def render_makro(ctx: AppContext) -> None:
                 alt_text=f"Struktur pangsa kelompok Primer, Sekunder, dan Tersier tahun {tahun_fokus}",
                 key="makro_donut_kelompok",
             )
+            st.caption(
+                "**Arti struktur ekonomi:** **Primer** (pertanian & tambang) mencerminkan basis sumber daya alam; "
+                "**Sekunder** (industri, energi, konstruksi) menandakan kekuatan manufaktur/nilai tambah; "
+                "**Tersier** (perdagangan & jasa) mencerminkan ekonomi modern berbasis layanan dan konsumsi."
+            )
 
     with st.container(border=True):
         st.markdown(f"**:material/scatter_plot: Peta kuadran kinerja sektor — Tipologi 4 kuadran ({tahun_fokus})**")
@@ -144,19 +149,19 @@ def render_makro(ctx: AppContext) -> None:
             qc1, qc2, qc3, qc4 = st.columns(4)
             with qc1:
                 st.markdown(":green-badge[:material/rocket_launch: Unggulan]")
-                st.caption("Pangsa ≥ rata-rata · YoY ≥ rata-rata")
+                st.caption("Pangsa ≥ rata-rata · YoY ≥ rata-rata — Mesin utama ekonomi: kontribusi besar & tumbuh cepat.")
                 st.markdown(f"**Sektor:** {', '.join(q_map['Unggulan']) if q_map['Unggulan'] else '—'}")
             with qc2:
                 st.markdown(":blue-badge[:material/trending_up: Potensial]")
-                st.caption("Pangsa < rata-rata · YoY ≥ rata-rata")
+                st.caption("Pangsa < rata-rata · YoY ≥ rata-rata — Bintang baru: porsi masih kecil tetapi melesat cepat.")
                 st.markdown(f"**Sektor:** {', '.join(q_map['Potensial']) if q_map['Potensial'] else '—'}")
             with qc3:
                 st.markdown(":orange-badge[:material/balance: Mapan]")
-                st.caption("Pangsa ≥ rata-rata · YoY < rata-rata")
+                st.caption("Pangsa ≥ rata-rata · YoY < rata-rata — Tulang punggung besar yang mulai melambat, perlu inovasi.")
                 st.markdown(f"**Sektor:** {', '.join(q_map['Mapan']) if q_map['Mapan'] else '—'}")
             with qc4:
                 st.markdown(":red-badge[:material/priority_high: Perlu Perhatian]")
-                st.caption("Pangsa < rata-rata · YoY < rata-rata")
+                st.caption("Pangsa < rata-rata · YoY < rata-rata — Kontribusi kecil & lambat, butuh intervensi/stimulus.")
                 st.markdown(
                     f"**Sektor:** {', '.join(q_map['Perlu Perhatian']) if q_map['Perlu Perhatian'] else '—'}"
                 )

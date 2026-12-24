@@ -138,9 +138,24 @@ def render_sektor_grid(ctx: AppContext) -> None:
             label_visibility="collapsed",
             key="home_search",
         )
+        urut_mode = st.selectbox(
+            "Urutkan sektor",
+            options=["Urut: Kode KBLI", "Pangsa terbesar", "YoY tertinggi", "ADHB terbesar"],
+            index=0,
+            label_visibility="collapsed",
+            key="home_sort_sektor",
+        )
 
     sek_total = len(ctx.sektor_df[ctx.sektor_df["tahun"] == ctx.tahun_fokus])
     sek_view = _filter_sektor(ctx, filter_kelompok, cari_teks)
+
+    if not sek_view.empty:
+        if urut_mode == "Pangsa terbesar" and "pangsa_adhb_pct" in sek_view.columns:
+            sek_view = sek_view.sort_values("pangsa_adhb_pct", ascending=False, na_position="last")
+        elif urut_mode == "YoY tertinggi" and "yoy_adhk_pct" in sek_view.columns:
+            sek_view = sek_view.sort_values("yoy_adhk_pct", ascending=False, na_position="last")
+        elif urut_mode == "ADHB terbesar" and "adhb" in sek_view.columns:
+            sek_view = sek_view.sort_values("adhb", ascending=False, na_position="last")
 
     if filter_kelompok != "Semua" or cari_teks.strip():
         st.caption(f"Menampilkan {len(sek_view)} dari {sek_total} kategori sektor.")
